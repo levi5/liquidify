@@ -1,4 +1,4 @@
-import { _Maybe, _match } from 'funcio'
+import { _Maybe } from 'funcio'
 import type { InlineComponentNode } from '@liquidify-types/component'
 import type { ErrorCollector } from '@core/errors/error-collector'
 
@@ -90,10 +90,8 @@ export class ParsingContext {
   }
 
   public peekPendingAssigns(): string {
-    return _match(this.pendingAssigns.size === 0)
-      .with(true, () => '')
-      .with(false, () => `${Array.from(this.pendingAssigns).join('\n')}\n`)
-      .exec() as string
+    if (this.pendingAssigns.size === 0) return ''
+    return `${Array.from(this.pendingAssigns).join('\n')}\n`
   }
 
   public getPendingAssigns(): string {

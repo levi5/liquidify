@@ -1,4 +1,4 @@
-import { _match, _pipe } from 'funcio'
+import { _pipe } from 'funcio'
 
 export function escapeHtml(value: string): string {
   return _pipe(
@@ -14,10 +14,7 @@ export function escapeHtml(value: string): string {
 export function escapedOutput(code: string): string {
   const trimmed = code.trim()
   const hasEscape = /\|\s*escape(?:_once)?\s*$/.test(trimmed)
-  const escaped = _match(hasEscape)
-    .with(true, () => trimmed)
-    .with(false, () => `${trimmed} | escape`)
-    .exec() as string
+  const escaped = hasEscape ? trimmed : `${trimmed} | escape`
   return `{{ ${escaped} }}`
 }
 
@@ -29,11 +26,9 @@ export function escapeAttributeTemplate(value: string): string {
 }
 
 function escapeTemplatePart(part: string): string {
-  return _match(true)
-    .with(part.startsWith('{{'), () => escapedOutput(part.slice(2, -2).trim()))
-    .with(part.startsWith('{%'), () => part)
-    .with(true, () => escapeHtml(part))
-    .exec() as string
+  if (part.startsWith('{{')) return escapedOutput(part.slice(2, -2).trim())
+  if (part.startsWith('{%')) return part
+  return escapeHtml(part)
 }
 
 export function jsonForHtml(value: unknown): string {

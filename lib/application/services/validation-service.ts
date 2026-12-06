@@ -1,4 +1,4 @@
-import { _Maybe, _match } from 'funcio'
+import { _match } from 'funcio'
 import type { ParsedComponent } from '@core/entities/parsed-component'
 import { ValidationError } from '@core/errors/validation-error'
 import type { SchemaValidator } from '@application/services/schema-validation'
@@ -10,25 +10,14 @@ export class ValidationService {
 
   public validate(component: ParsedComponent, filePath?: string): void {
     this.schemaValidator.validate(component.schema ?? {}, filePath)
-    _match(filePath === undefined)
-      .with(true, () => null)
-      .with(false, () => this.validatePath(component, filePath as string))
-      .exec()
+    if (filePath !== undefined) this.validatePath(component, filePath)
   }
 
   private validatePath(component: ParsedComponent, filePath: string): void {
-    _Maybe
-      .of(this.folderOf(component, filePath))
-      .map((folder) =>
-        _match(folder === '')
-          .with(true, () => null)
-          .with(false, () => {
-            this.validateImplicitReturn(component, folder, filePath)
-            this.validateMode(component, folder, filePath)
-          })
-          .exec(),
-      )
-      .getOrElse(null)
+    const folder = this.folderOf(component, filePath)
+    if (folder === '') return
+    this.validateImplicitReturn(component, folder, filePath)
+    this.validateMode(component, folder, filePath)
   }
 
   private validateImplicitReturn(component: ParsedComponent, folder: string, filePath: string): void {
@@ -51,27 +40,22 @@ export class ValidationService {
   }
 
   private validateMode(component: ParsedComponent, folder: string, filePath: string): void {
-    _match(component.mode === 'react')
-      .with(true, () => {
-        throw new ValidationError(
-          `React code is not allowed in "${folder}". Use 'use dom' for plain JavaScript or keep it as pure Liquid.`,
-          filePath,
-        )
-      })
-      .with(false, () => this.validateJsLogic(component, folder, filePath))
-      .exec()
+    if (component.mode === 'react') {
+      throw new ValidationError(
+        `React code is not allowed in "${folder}". Use 'use dom' for plain JavaScript or keep it as pure Liquid.`,
+        filePath,
+      )
+    }
+    this.validateJsLogic(component, folder, filePath)
   }
 
   private validateJsLogic(component: ParsedComponent, folder: string, filePath: string): void {
-    _match(this.isJsFile(filePath) && component.mode === 'liquid' && (component.hasUncoveredJs || component.hasJsLogic))
-      .with(true, () => {
-        throw new ValidationError(
-          `Using JavaScript in "${folder}" requires the 'use dom' or 'use script' directive. (Logic detected in the function body or at the top level)`,
-          filePath,
-        )
-      })
-      .with(false, () => null)
-      .exec()
+    if (this.isJsFile(filePath) && component.mode === 'liquid' && (component.hasUncoveredJs || component.hasJsLogic)) {
+      throw new ValidationError(
+        `Using JavaScript in "${folder}" requires the 'use dom' or 'use script' directive. (Logic detected in the function body or at the top level)`,
+        filePath,
+      )
+    }
   }
 
   private isJsFile(filePath: string): boolean {
