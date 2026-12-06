@@ -1,5 +1,6 @@
 import type { StudioResponse } from '@core/entities/studio'
 import { get } from '@presentation/studio/client/dom'
+import { formatCode } from '@presentation/studio/client/code-format'
 import { highlightInto } from '@presentation/studio/client/highlight'
 
 let current: StudioResponse | undefined
@@ -38,19 +39,18 @@ export function initializeReportActions(): void {
     if (!data || !('liquid' in data) || !data.liquid) return
     const query = (event.currentTarget as HTMLInputElement).value
     const output = get('#code-output')
+    const source = formatCode(data.liquid, 'liquid')
     let matches = 0
     if (query) {
-      const normalized = data.liquid.toLowerCase()
+      const normalized = source.toLowerCase()
       let index = normalized.indexOf(query.toLowerCase())
       while (index >= 0 && matches < 1000) {
         matches++
         index = normalized.indexOf(query.toLowerCase(), index + query.length)
       }
     }
-    highlightInto(output, data.liquid, 'liquid', query)
-    get('#output-metrics').textContent = query
-      ? `${matches}${matches === 1000 ? '+' : ''} matches`
-      : `${data.liquid.split('\n').length} lines`
+    highlightInto(output, source, 'liquid', query)
+    get('#output-metrics').textContent = query ? `${matches}${matches === 1000 ? '+' : ''} matches` : `${source.split('\n').length} lines`
   })
   get('#copy-output').addEventListener('click', () => {
     const data = current?.data

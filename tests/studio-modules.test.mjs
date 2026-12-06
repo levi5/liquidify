@@ -8,6 +8,7 @@ import { createStudioSession } from '#dist/presentation/studio/session.js'
 import { makeStudioOperations } from '#dist/main/factories/make-studio-operations.js'
 import { comparisonLines } from '#dist/presentation/studio/client/comparison-lines.js'
 import { tokenizeCss, tokenizeJson, tokenizeLiquid } from '#dist/presentation/studio/client/highlight.js'
+import { formatCode, formatCss, formatJson, formatLiquid } from '#dist/presentation/studio/client/code-format.js'
 import { makeLiquidifyBuilder } from '#dist/main/factories/make-liquidify-builder.js'
 import { SilentLogger } from '#dist/shared/logger.js'
 
@@ -146,4 +147,19 @@ it('Studio highlighter covers CSS, JSON and Liquid embedded schema and styleshee
   assert.ok(liquid.some((token) => token.type === 'keyword' && token.text === 'endschema'))
   assert.ok(liquid.some((token) => token.type === 'property' && token.text === '"name"'))
   assert.ok(liquid.some((token) => token.type === 'property' && token.text === 'color'))
+})
+
+it('Studio code formatter applies the standard JSON and CSS formatting', () => {
+  assert.equal(formatJson('{"a":1}'), '{\n  "a": 1\n}\n')
+  assert.equal(formatJson('{ bad json'), '{ bad json')
+
+  const css = formatCss('.product-card {\n  display: flex;\n}\n.product-card .image { width: 100%; }')
+  assert.ok(css.includes('.product-card {\n  display: flex;\n}'))
+  assert.ok(css.includes('.product-card .image {\n  width: 100%;\n}'))
+
+  const liquid = formatLiquid('{% schema %}\n{"name":"Card"}\n{% endschema %}')
+  assert.ok(liquid.includes('"name": "Card"'))
+  assert.ok(liquid.includes('{% endschema %}'))
+
+  assert.equal(formatCode('const x = 1', 'tsx'), 'const x = 1')
 })

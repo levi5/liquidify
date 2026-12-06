@@ -37,7 +37,10 @@ export function formatCss(code: string): string {
         output.push(`${indent(depth)}${selector} {`)
         depth += 1
       }
-      for (const declaration of body.split(';').map((part) => part.trim()).filter((part) => part.length > 0)) {
+      for (const declaration of body
+        .split(';')
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0)) {
         output.push(`${indent(depth)}${declaration};`)
       }
       output.push(`${indent(Math.max(0, depth - 1))}}`)
@@ -52,7 +55,6 @@ export function formatCss(code: string): string {
     }
     if (trimmed.startsWith('}')) {
       const closes = (trimmed.match(/}/g) ?? []).length
-      const closing = trimmed.slice(0, closes).trim()
       for (let index = 0; index < closes; index += 1) {
         output.push(`${indent(Math.max(0, depth - closes + index))}}`)
       }
@@ -62,7 +64,10 @@ export function formatCss(code: string): string {
     output.push(`${indent(depth)}${trimmed}`)
   }
 
-  const formatted = output.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()
+  const formatted = output
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trimEnd()
   return `${formatted}\n`
 }
 
@@ -76,7 +81,7 @@ export function formatLiquid(code: string): string {
     const schemaEnd = /^\s*\{%-?\s*endschema\s*-?%\}\s*$/.test(line)
     if (schemaStart && index + 1 < lines.length && !schemaEnd) {
       output.push(line)
-      let bodyStart = index + 1
+      const bodyStart = index + 1
       let bodyEnd = bodyStart
       while (bodyEnd < lines.length && !/^\s*\{%-?\s*endschema\s*-?%\}\s*$/.test(lines[bodyEnd])) bodyEnd += 1
       output.push(...formatJson(lines.slice(bodyStart, bodyEnd).join('\n')).split('\n'))

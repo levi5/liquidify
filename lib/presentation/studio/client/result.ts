@@ -3,6 +3,7 @@ import type { StudioResponse } from '@core/entities/studio'
 import { element, get } from '@presentation/studio/client/dom'
 import { highlightInto, languageForFile } from '@presentation/studio/client/highlight'
 import { renderDiagnostics } from '@presentation/studio/client/diagnostics'
+import { formatCode } from '@presentation/studio/client/code-format'
 import { renderProjectResult } from '@presentation/studio/client/project-result'
 import { themeInspector } from '@presentation/studio/client/theme-inspector'
 
@@ -33,11 +34,12 @@ export function renderResult(result: StudioResponse): void {
   if ('assets' in data) {
     const output = get('#code-output')
     output.hidden = false
-    highlightInto(output, data.liquid ?? 'No Liquid output.', 'liquid')
+    highlightInto(output, formatCode(data.liquid ?? 'No Liquid output.', 'liquid'), 'liquid')
     for (const asset of data.assets) {
       const details = element('details')
       const content = element('pre', '', 'code-output')
-      highlightInto(content, asset.content, languageForFile(asset.filename, asset.content))
+      const language = languageForFile(asset.filename, asset.content)
+      highlightInto(content, formatCode(asset.content, language), language)
       details.append(element('summary', asset.filename), content)
       get('#asset-output').append(details)
     }
