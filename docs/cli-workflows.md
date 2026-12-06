@@ -1,18 +1,49 @@
 # CLI workflows
 
+## Architecture and local development
+
+The terminal application lives in `tools/cli`; the compiler and reusable services
+remain in `lib`. `tsconfig.cli.json` builds the application into `dist/cli` after
+the library is built. The four published executable names (`liquidify`,
+`liquidx`, `liquidify-watch`, `liquidx-watch`) are unchanged.
+
+CLI modules use native package imports: `#cli/*` addresses CLI modules and
+`#dist/*` consumes the built library. The library never imports the CLI.
+Existing public initialization helpers remain available through the library's
+compatibility facade in `lib/presentation/init`; template I/O and the built-in
+statistics plugin live under `lib/infra/adapters`.
+
+```sh
+npm run build
+npm start -- --help
+npm run liquidify -- check --json
+```
+
+The source scripts select the private `liquidify-source` resolution condition so
+CLI modules resolve to `tools/cli/*.ts`; installed commands use `dist/cli/*.js`.
+Both consume the built library. `npm run dev` watches library and CLI compilation.
+
+## Commands
+
 ```sh
 liquidify build
 liquidify --watch
 liquidify check --json --no-plugins
 liquidify --dry-run --json
+liquidify --watch --explain --profile
 liquidify doctor
 liquidify generate section ProductHero
 liquidify generate snippet Price
 liquidify generate island Quantity
 liquidify theme-check
+liquidify studio
 ```
 
 ## Validation and previews
+
+`studio` opens a read-only local compiler workspace with standalone compilation,
+project checks and planned output changes. See [Studio](studio.md) for usage,
+security boundaries and limitations.
 
 `check` compiles and validates the project using an in-memory output overlay.
 `--dry-run` also displays the planned create/update/delete operations. Neither
@@ -36,16 +67,32 @@ stdout and stderr without assuming a particular Shopify diagnostic schema.
 
 ## Output and errors
 
+Interactive terminals show a compact banner, status icons and animated progress
+for builds, checks, previews and Studio startup. Build summaries include output
+counts and duration; watch mode announces that it is waiting for changes.
+Animations never consume stdin or hide the cursor, and stop on completion,
+failure or watch shutdown.
+
+Redirected output, `--json`, `--quiet`, CI, `TERM=dumb` and `NO_COLOR` disable
+terminal decoration. Set `NO_ANIMATION=1` to keep icons/colors without moving
+spinners. `--no-banner` hides only the startup header.
+
 - `--quiet` suppresses successful build/init/generation messages.
 - `--json` produces one JSON report per operation, or NDJSON for watch builds.
 - Failures return a nonzero exit code outside watch mode.
 - Syntax diagnostics include file/line/column and a code frame when readable.
 - `--verbose` lists rebuilt and unchanged source entries.
-- `--profile` adds total build duration; it is not per-phase profiling.
+- `--profile` adds total and per-phase wall-clock build duration.
+- `--explain` lists the primary reason each source entry was rebuilt.
+  Both features consume the public `inspection` result and also work with check,
+  dry-run, JSON and watch. Quiet mode suppresses their human-readable output.
 - Unknown arguments, missing option values and invalid concurrency/mode fail early.
 
 Third-party plugins must use `context.logger` instead of direct stdout writes
 to preserve quiet/JSON behavior.
+
+See [build observability](build-observability.md) for diagnostic codes, phase
+boundaries and incremental-build explanations.
 
 ## Watch recovery
 

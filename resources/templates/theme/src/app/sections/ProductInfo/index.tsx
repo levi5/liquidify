@@ -1,7 +1,7 @@
 'use sections'
 
 import { t, escape, money, json } from 'liquidify'
-import { RenderSnippet, Raw } from 'liquidex'
+import { RenderSnippet, Raw } from 'liquidify'
 import classNames from 'classnames'
 
 import { ProductPreview } from '@theme/app/components/Product/Preview'

@@ -1,7 +1,7 @@
 'use sections'
 
 import { t } from 'liquidify'
-import { FormBlock } from 'liquidex'
+import { FormBlock } from 'liquidify'
 import classNames from 'classnames'
 
 import { NEWSLETTER_SCHEMA } from '@theme/schemas/Newsletter/newsletter.schema'

@@ -1,6 +1,6 @@
 'use snippets'
 
-import { RenderSvg } from 'liquidex'
+import { RenderSvg } from 'liquidify'
 import classNames from 'classnames'
 
 import styles from './styles.css'

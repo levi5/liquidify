@@ -74,6 +74,29 @@ test('function handlers are never treated as inline handlers', async () => {
   assert.doesNotMatch(strict.script, /new Function\(/)
 })
 
+test('CSP validation ignores handler examples in comments, strings and JSX text', async () => {
+  const source =
+    '// onClick="comment"\nfunction Counter() { const example = \'onClick="example"\'; return <p>{example} onClick="text"</p> }'
+  const result = await createComponentCompiler().compile({ name: 'Counter' }, source)
+  assert.ok(result.script)
+})
+
+test('CSP validation rejects template literal handlers and reports their location', async () => {
+  await assert.rejects(
+    createComponentCompiler().compile(
+      { name: 'Counter' },
+      'function Counter() {\nreturn <button onClick={`alert(1)`} />\n}',
+      '/theme/Counter.tsx',
+    ),
+    (error) => {
+      assert.match(error.message, /Inline event handler/)
+      assert.equal(error.filePath, '/theme/Counter.tsx')
+      assert.equal(error.location.line, 2)
+      return true
+    },
+  )
+})
+
 const withStylesheet = async (source) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liquidify-css-'))
   fs.writeFileSync(path.join(dir, 'styles.css'), '.badge { color: red }')

@@ -2,7 +2,7 @@
 
 import { _Maybe } from 'funcio'
 import { Autoplay, EffectFade, Pagination } from 'swiper/modules'
-import { Swiper, SwiperSlide } from 'swiper/react'
+import { Swiper, SwiperSlide, type SwiperSlideProps } from 'swiper/react'
 import type { Swiper as SwiperInstance } from 'swiper/types'
 import { type FC, type ReactNode, Children } from 'preact/compat'
 import { useContext, useEffect, useMemo, useState } from 'preact/hooks'
@@ -16,7 +16,7 @@ import 'swiper/css/autoplay'
 import 'swiper/css/effect-fade'
 import '../styles.css'
 
-type SlideChild = Exclude<Parameters<typeof SwiperSlide>[0]['children'], (...args: never[]) => unknown>
+type SlideChild = Exclude<SwiperSlideProps['children'], (...args: never[]) => unknown>
 
 const toCount = (value: string | number | undefined, fallback: number) => {
 	const parsed = Number(value)

@@ -109,3 +109,18 @@ jobs:
       - name: Example build test
         run: node --test tests/example-build.test.mjs
         timeout-minutes: 5
+      - name: Validate independently installed example theme
+        run: pnpm test:example:installed
+      - name: Install Chromium for example store UI tests
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Validate example interactions in both CSP modes
+        run: CHROME_BIN="$(node -e 'console.log(require("@playwright/test").chromium.executablePath())')" pnpm test:example:browser
+      - name: Validate example store layout and visual regressions
+        run: pnpm test:example:ui
+      - name: Preserve example store screenshots and traces
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: example-store-ui-failures
+          path: test-results/example-ui
+          retention-days: 14

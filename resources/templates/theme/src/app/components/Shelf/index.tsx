@@ -1,7 +1,7 @@
 'use sections'
 
 import { t, defaultValue } from 'liquidify'
-import { RenderSnippet, RenderSvg } from 'liquidex'
+import { RenderSnippet, RenderSvg } from 'liquidify'
 import classNames from 'classnames'
 
 import { Card } from '@theme/app/components/Card'

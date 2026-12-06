@@ -1,7 +1,7 @@
 'use snippets'
 
 import { t, escape, defaultValue, urlEncode } from 'liquidify'
-import { RenderSnippet } from 'liquidex'
+import { RenderSnippet } from 'liquidify'
 import classNames from 'classnames'
 
 import { FilterListLayout } from '@theme/app/components/Filter/Layout/List'

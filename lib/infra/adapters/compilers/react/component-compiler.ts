@@ -10,7 +10,6 @@ import { escapeHtml } from '@shared/html'
 import { ValidationError } from '@core/errors/validation-error'
 import {
   COMPONENT_NAME_PATTERN,
-  INLINE_HANDLER_PATTERN,
   RAW_LIQUID_GLOBALS_PATTERN,
   RUNTIME_GLOBAL_STUB,
   STYLESHEET_IMPORT_PATTERN,
@@ -166,12 +165,27 @@ export class ReactComponentCompiler {
 
   private assertNoInlineHandlers(source: string, filePath?: string): void {
     if (this.options.strictCsp === false) return
-    const match = INLINE_HANDLER_PATTERN.exec(source)
-    if (!match) return
-    throw new ValidationError(
-      `Inline event handler "${match[0].trim()}" is not allowed with react.strictCsp enabled (the default) — the runtime refuses to build functions from attribute text, so the handler would be dropped in production. Pass a function (onClick={() => ...}) or use registerLiquidifyAction("name", handler) with data-liquidify-on-<event>. Set react.strictCsp to false in liquidify.config to opt into the legacy new Function behaviour.`,
-      filePath,
-    )
+    const ast = parse(source, { sourceType: 'module', plugins: ['jsx', 'typescript'] })
+    traverse(ast, {
+      JSXAttribute(attribute) {
+        const { name, value } = attribute.node
+        if (name.type !== 'JSXIdentifier' || !/^on[A-Z]/.test(name.name)) return
+        const expression = value?.type === 'JSXExpressionContainer' ? value.expression : value
+        const text = isStringLiteral(expression) || (expression?.type === 'TemplateLiteral' && expression.expressions.length === 0)
+        if (!text) return
+        const start = attribute.node.loc?.start
+        throw new ValidationError(
+          `Inline event handler "${name.name}" is not allowed with react.strictCsp enabled (the default). Pass a function (onClick={() => ...}) or use registerLiquidifyAction("name", handler) with data-liquidify-on-<event>. Set react.strictCsp to false only for trusted legacy code.`,
+          filePath,
+          start ? { line: start.line, column: start.column + 1 } : undefined,
+          {
+            code: 'LQ_CSP_INLINE_HANDLER',
+            phase: 'transform',
+            hint: 'Use a function handler or registerLiquidifyAction instead of JavaScript attribute text.',
+          },
+        )
+      },
+    })
   }
 
   private assemble(result: BuildResult, rootId: string, componentName: string): ReactBuildResult {

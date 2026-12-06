@@ -4,8 +4,6 @@ export const STYLESHEET_IMPORT_PATTERN = /^[ \t]*import[ \t]+(?:[^'";]*?[ \t]+fr
 export const RAW_LIQUID_GLOBALS_PATTERN =
   /\{\{\s*(routes|shop|store|section|sections|settings|linklists|collections|collection|product|products|all_products|page|pages|article|articles|blog|blogs|cart|search|paginate|template|predictive_search|customer|order|gift_card|content_for_header|content_for_layout)\b/
 
-export const INLINE_HANDLER_PATTERN = /\bon[A-Z][A-Za-z]*\s*=\s*(?:"[^"]*"|'[^']*'|\{\s*(?:"[^"]*"|'[^']*')\s*\})/
-
 const RUNTIME_GLOBAL_BINDINGS: ReadonlyArray<readonly [string, string]> = [
   ['registerLiquidifyAction', 'registerLiquidifyAction'],
   ['registerLiquidIsland', 'registerLiquidIsland || LiquidxRegisterIsland'],

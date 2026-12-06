@@ -1,6 +1,6 @@
 'use snippets'
 
-import { RenderSvg } from 'liquidex'
+import { RenderSvg } from 'liquidify'
 
 import { MiniCart } from '@theme/app/components/MiniCart'
 import { SearchDrawer } from '@theme/app/components/Search/Drawer'

@@ -1,6 +1,10 @@
 {
   "name": "liquidify",
   "version": "1.1.0-alpha.5",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.16.1",
   "description": "TSX to Shopify Liquid compiler with Babel & esbuild",
   "repository": {
     "type": "git",
@@ -32,33 +36,40 @@
     "docs"
   ],
   "imports": {
+    "#cli/*": {
+      "liquidify-source": "./tools/cli/*.ts",
+      "default": "./dist/cli/*.js"
+    },
     "#dist/*": "./dist/*",
     "#tests/*": "./tests/*"
   },
   "bin": {
-    "liquidify": "dist/presentation/cli/index.js",
-    "liquidify-watch": "dist/presentation/cli/watch.js",
-    "liquidx": "dist/presentation/cli/index.js",
-    "liquidx-watch": "dist/presentation/cli/watch.js"
+    "liquidify": "dist/cli/index.js",
+    "liquidify-watch": "dist/cli/watch.js",
+    "liquidx": "dist/cli/index.js",
+    "liquidx-watch": "dist/cli/watch.js"
   },
   "scripts": {
-    "format": "biome format lib tests --write",
-    "lint": "biome check lib tests",
+    "format": "biome format lib tools/cli tests --write",
+    "lint": "biome check lib tools/cli tests",
     "prepublishOnly": "npm run build",
-    "build": "tsc -p tsconfig.lib.json && node scripts/copy-declarations.mjs && tsc-alias -p tsconfig.lib.json",
+    "build": "tsc -p tsconfig.lib.json && node scripts/copy-declarations.mjs && tsc-alias -p tsconfig.lib.json && tsc -p tsconfig.cli.json && node scripts/build-studio.mjs",
     "typecheck": "npm run build && tsc -p tsconfig.react.json && tsc -p resources/templates/theme/tsconfig.json --noEmit",
     "typecheck:react": "tsc -p tsconfig.react.json",
     "typecheck:theme": "npm run build && tsc -p resources/templates/theme/tsconfig.json --noEmit",
     "pretest": "npm run build",
     "test": "node --test tests/*.test.mjs tests/runtime/*.test.cjs",
     "dev": "npm run build && node scripts/watch-build.mjs",
-    "start": "node dist/presentation/cli/index.js",
-    "liquidify": "tsx --tsconfig tsconfig.runtime.json lib/presentation/cli/index.ts",
-    "liquidify:watch": "tsx lib/presentation/cli/index.ts --watch",
-    "liquidx": "tsx --tsconfig tsconfig.runtime.json lib/presentation/cli/index.ts",
-    "liquidx:watch": "tsx lib/presentation/cli/index.ts --watch",
+    "start": "node dist/cli/index.js",
+    "liquidify": "tsx --conditions=liquidify-source --tsconfig tsconfig.runtime.json tools/cli/index.ts",
+    "liquidify:watch": "tsx --conditions=liquidify-source --tsconfig tsconfig.runtime.json tools/cli/index.ts --watch",
+    "liquidx": "tsx --conditions=liquidify-source --tsconfig tsconfig.runtime.json tools/cli/index.ts",
+    "liquidx:watch": "tsx --conditions=liquidify-source --tsconfig tsconfig.runtime.json tools/cli/index.ts --watch",
     "test:runtime": "npm run build && node --test \"tests/runtime/*.test.cjs\"",
     "test:example:browser": "npm run build && node tests/react-example-browser.cjs",
+    "test:example:ui": "npm run build && playwright test --config tests/ui/playwright.config.mjs",
+    "test:example:ui:update": "npm run build && playwright test --config tests/ui/playwright.config.mjs --update-snapshots",
+    "test:example:installed": "npm run build && node scripts/test-installed-example.mjs",
     "benchmark:example": "npm run build && node benchmarks/example-build.mjs",
     "test:fast": "npm run build && node --test tests/cli-args.test.mjs tests/string-utils.test.mjs tests/liquid-content.test.mjs tests/expression-cache.test.mjs tests/config-loader.test.mjs"
   },
@@ -81,7 +92,7 @@
     "classnames": "^2.5.1",
     "esbuild": "^0.28.2",
     "funcio": "^0.0.32",
-    "glob": "^14.0.2",
+    "glob": "^14.0.6",
     "kleur": "^4.1.5",
     "ora": "^10.0.0",
     "react-icons": "^5.7.0",
@@ -103,10 +114,13 @@
     "@babel/preset-react": "^7.29.7",
     "@babel/preset-typescript": "^7.29.7",
     "@biomejs/biome": "^2.6.5",
+    "@playwright/test": "^1.65.2",
     "@types/babel__core": "^7.20.5",
     "@types/babel__generator": "^7.27.0",
     "@types/babel__traverse": "^7.28.0",
     "@types/node": "^22.13.1",
+    "fast-check": "^4.11.0",
+    "liquidjs": "^10.31.0",
     "tsc-alias": "^1.9.10",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"

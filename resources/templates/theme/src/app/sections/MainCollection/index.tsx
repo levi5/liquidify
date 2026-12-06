@@ -1,7 +1,7 @@
 'use sections'
 
 import { t, escape } from 'liquidify'
-import { RenderSnippet } from 'liquidex'
+import { RenderSnippet } from 'liquidify'
 import classNames from 'classnames'
 
 import { CollectionFilter } from '@theme/app/components/Filter/Collection'

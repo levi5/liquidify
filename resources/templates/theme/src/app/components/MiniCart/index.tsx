@@ -166,7 +166,7 @@ export const MiniCart = (_props: { elementId: string }) => {
 
 			<Drawer.Root name='mini-cart'>
 				<Drawer.Trigger>
-					<Drawer.Action action='open' className={'miniCartIcon'}>
+					<Drawer.Action action='open' className={'miniCartIcon'} aria-label={translate('cart.bag_title', 'Sua sacola')} aria-haspopup='dialog'>
 						<CartIcon />
 						{!!count && <span className={'miniCartCount'}>{count}</span>}
 					</Drawer.Action>

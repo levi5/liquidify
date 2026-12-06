@@ -1,7 +1,7 @@
 'use sections'
 
 import { t, escape, defaultValue } from 'liquidify'
-import { RenderSnippet } from 'liquidex'
+import { RenderSnippet } from 'liquidify'
 import classNames from 'classnames'
 
 import { TopBar } from '@theme/app/components/Bar/Top'

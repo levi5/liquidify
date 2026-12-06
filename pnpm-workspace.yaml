@@ -2,3 +2,5 @@ packages:
   - web
 ignoredBuiltDependencies:
   - esbuild
+overrides:
+  glob>minimatch: ^11.0.10

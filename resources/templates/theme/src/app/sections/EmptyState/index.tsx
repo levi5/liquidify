@@ -1,6 +1,6 @@
 'use sections'
 
-import { RenderSnippet } from 'liquidex'
+import { RenderSnippet } from 'liquidify'
 import classNames from 'classnames'
 
 import { BaseSection } from '@theme/app/components/Base/Section'

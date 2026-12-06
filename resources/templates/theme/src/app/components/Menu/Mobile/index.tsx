@@ -1,6 +1,6 @@
 'use snippets'
 
-import { Raw, RenderSvg } from 'liquidex'
+import { Raw, RenderSvg } from 'liquidify'
 import type { LinksType } from '@theme/types/components/menu'
 
 import { MenuMobileModal } from '@theme/app/components/Menu/Mobile/modal'

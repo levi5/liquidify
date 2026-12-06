@@ -51,6 +51,7 @@
 	"files": {
 		"includes": [
 			"lib/**",
+			"tools/cli/**",
 			"tests/**",
 			"!lib/docs/**"
 		]

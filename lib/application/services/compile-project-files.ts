@@ -3,6 +3,7 @@ import type { DirectiveReader } from '@core/protocols/project-compilation'
 import type { TranspileFileUseCase } from '@application/services/transpile-file'
 import { LiquidifyError } from '@core/errors/liquidify-error'
 import { processFilesInParallel } from '@application/services/parallel-files'
+import { ErrorCollector } from '@core/errors/error-collector'
 
 export async function compileProjectFiles(
   files: string[],
@@ -30,7 +31,8 @@ export async function compileProjectFiles(
     throw new LiquidifyError(`Failed to compile ${file}: ${error instanceof Error ? error.message : String(error)}`, file)
   }
   if (failures.length > 1) {
-    const detail = failures.map(({ file, error }) => `  - ${file}: ${error instanceof Error ? error.message : String(error)}`).join('\n')
-    throw new LiquidifyError(`Failed to compile ${failures.length} file(s):\n${detail}`)
+    const collector = new ErrorCollector()
+    for (const { file, error } of failures) collector.add(error, file)
+    collector.throwIfErrors()
   }
 }

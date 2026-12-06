@@ -15,6 +15,7 @@
 - 🏝️ **React Islands** — embed interactive React components inside Liquid templates
 - 📄 **Liquid-native components** — `DynamicBlock`, `RenderSnippet`, `RenderSvg`, `PaginateByLiquid`, `FormBlock`
 - 👀 **Watch mode** for real-time compilation during development
+- 🔎 **Local Studio** with a black/dark interface, build inspection, file comparisons and project health checks — [usage](docs/studio.md)
 - ⚡ **esbuild** for blazing-fast JS bundling
 - 🔧 Zero-config setup with sensible defaults
 
@@ -204,6 +205,9 @@ import {
 Strict CSP mode is enabled by default. See [event examples and Shopify section lifecycle](docs/react-events.md) for JSX handlers, registered Liquid actions, native DOM listeners, and cleanup when sections reload in the theme editor.
 
 See [incremental compilation, output cleanup and import resolution](docs/compiler-build.md) for build and watch behavior.
+See [expression compatibility](docs/expression-compatibility.md) for supported
+JavaScript-to-Liquid translations and [example-store UI testing](docs/example-ui-testing.md)
+for responsive layout and visual regression validation.
 
 ## ⚙️ Programmatic API
 
@@ -282,7 +286,8 @@ Options:
   --mode <name>   development or production
   --sourcemap     Inline JavaScript sourcemaps
   --verbose       List compiled and unchanged sources
-  --profile       Report total build duration
+  --profile       Report total and per-phase build duration
+  --explain       Explain why source entries were rebuilt
   --version, -V   Show version
   --help, -h      Show help
 

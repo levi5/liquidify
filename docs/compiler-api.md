@@ -67,6 +67,10 @@ outputs, not the internal manifest. Diagnostics include build warnings.
 Typed events: `build:start`, `build:end`, `build:failed`, `file:change`,
 `watch:ready`, and `error`.
 
+Project results also expose `inspection.phases` and `inspection.rebuilds`.
+Diagnostics carry stable codes, phases and optional correction hints/related
+errors. See [build observability](build-observability.md) for the data contract.
+
 `dispose()` stops watchers, waits for accepted builds, and awaits plugin cleanup.
 Disposed builders reject new work. `disposeSync()` is best-effort compatibility:
 it starts asynchronous disposal and cannot guarantee completion before process exit.

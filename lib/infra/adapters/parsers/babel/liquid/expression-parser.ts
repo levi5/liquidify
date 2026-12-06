@@ -39,6 +39,7 @@ import {
 import { _match, _try } from 'funcio'
 import { escapeHtml, escapedOutput, liquidJsonOutput } from '@shared/html'
 import { HelperCallParser } from '@adapters/parsers/babel/liquid/helper-call-parser'
+import { unsupportedExpression, validateLiquidCall } from '@adapters/parsers/babel/liquid/call-validation'
 import type { ParsingContext } from '@core/entities/parsing-context'
 
 const LIQUID_FILTERS = new Set(['markdownify', 'handleize', 'downcase', 'upcase', 'strip', 'strip_html', 'money', 'money_without_currency'])
@@ -211,7 +212,7 @@ export class ExpressionParser {
     this.applyRename(n, renames)
     this.foldOptional(n)
     this.stripConditionParens(n, inCondition)
-    this.normalizeCall(n, inCondition, renames, context)
+    this.normalizeCall(n, inCondition, renames, context, inJs)
     this.normalizeLogical(n, inCondition, renames, context, inJs)
     this.normalizeUnary(n, renames, context)
     this.normalizeBinary(n, renames, context)
@@ -329,11 +330,24 @@ export class ExpressionParser {
       .exec() as string
   }
 
-  private normalizeCall(n: Node, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
+  private normalizeCall(n: Node, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext, inJs = false): void {
+    if (!inJs && isCallExpression(n)) validateLiquidCall(n, context)
     _match(isCallExpression(n))
       .with(true, () => this.rewriteCall(n as CallExpression, inCondition, renames, context))
       .with(false, () => undefined)
       .exec()
+    if (!inJs && isCallExpression(n) && !this.isConsoleCall(n) && !this.hasLegacyLiquidMethod(n))
+      throw unsupportedExpression(
+        n,
+        'Unsupported JavaScript call in Liquid output. Use a supported Liquid helper or move browser logic to a React/DOM component.',
+        context,
+      )
+  }
+
+  private hasLegacyLiquidMethod(node: CallExpression): boolean {
+    if (!isMemberExpression(node.callee) || !isIdentifier(node.callee.property)) return false
+    const method = node.callee.property.name
+    return STRING_LIKE_METHODS.has(method) || ['includes', 'moneyWithoutCurrency', 'money_without_currency'].includes(method)
   }
 
   private rewriteCall(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
@@ -486,7 +500,7 @@ export class ExpressionParser {
       .with('sort', () => this.rewriteNoArgFilter(n, 'sort', inCondition, renames, context))
       .with('replace', () => this.rewriteReplace(n, inCondition, renames, context))
       .with('replaceAll', () => this.rewriteReplace(n, inCondition, renames, context))
-      .with('substring', () => this.rewriteSlice(n, inCondition, renames, context))
+      .with('substring', () => this.rewriteSubstring(n, inCondition, renames, context))
       .with('truncate', () => this.rewriteSingleArgFilter(n, 'truncate', '50', inCondition, renames, context))
       .with('truncatewords', () => this.rewriteSingleArgFilter(n, 'truncatewords', '15', inCondition, renames, context))
       .with('prepend', () => this.rewriteSingleArgFilter(n, 'prepend', '""', inCondition, renames, context))
@@ -528,11 +542,26 @@ export class ExpressionParser {
     const endNode = n.arguments[1] as Expression | undefined
     const start = startNode ? this.generateLiquidCode(startNode, inCondition, renames, context) : '0'
     _match(endNode === undefined)
-      .with(true, () => Object.assign(n, identifier(`${objectCode} | slice: ${start}`)))
+      .with(true, () => {
+        const size = hoistPipedArg(`${objectCode} | size`, 'slice_size', context)
+        Object.assign(n, identifier(`${objectCode} | slice: ${start}, ${size}`))
+      })
       .with(false, () =>
         this.rewriteSliceRange(n, objectCode, start, startNode as Expression, endNode as Expression, inCondition, renames, context),
       )
       .exec()
+  }
+
+  private rewriteSubstring(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
+    const bounds = n.arguments.map((arg) => (arg as { value: number }).value)
+    if (bounds.some((value) => !Number.isSafeInteger(value) || value < 0))
+      throw new ValidationError(
+        'Liquid .substring() requires constant non-negative integer bounds.',
+        this.filePathOf(context),
+        this.errorLocation(n),
+      )
+    if (bounds.length === 2 && bounds[0] > bounds[1]) [n.arguments[0], n.arguments[1]] = [n.arguments[1], n.arguments[0]]
+    this.rewriteSlice(n, inCondition, renames, context)
   }
 
   private rewriteSliceRange(
@@ -615,7 +644,8 @@ export class ExpressionParser {
       )
       .with(false, () => '')
       .exec() as string
-    Object.assign(n, identifier(`${objectCode} | replace: ${from}${to}`))
+    const method = (n.callee as { property: { name: string } }).property.name
+    Object.assign(n, identifier(`${objectCode} | ${method === 'replace' ? 'replace_first' : 'replace'}: ${from}${to}`))
   }
 
   private rewriteSingleArgFilter(
@@ -685,9 +715,9 @@ export class ExpressionParser {
     const hasSpread = n.arguments.some((a) => (a as { type?: string }).type === 'SpreadElement')
     _match(true)
       .with(!isMath, () => undefined)
-      .with(n.arguments.length < 2 || hasSpread, () => {
+      .with(n.arguments.length !== 2 || hasSpread, () => {
         throw new ValidationError(
-          'Math.max/min require two plain arguments (e.g. Math.max(a, b)). Spread is not supported in Liquid.',
+          'Math.max/min require exactly two plain arguments (e.g. Math.max(a, b)). Spread is not supported in Liquid.',
           this.filePathOf(context),
           this.errorLocation(n),
         )

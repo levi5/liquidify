@@ -1,6 +1,7 @@
 import type { ImportGraphBuilder } from '@application/services/import-graph-builder'
 import { sha256Hex } from '@shared/liquid-helpers'
 import type { BuildPlan } from '@core/entities/build-plan'
+import { changedDependencies } from '@application/services/dependency-changes'
 export type { BuildPlan } from '@core/entities/build-plan'
 
 export { ImportGraphBuilder } from '@application/services/import-graph-builder'
@@ -18,53 +19,19 @@ export class DependencyTracker {
     this.watchedFiles.clear()
     const graph = this.graphBuilder.build(files, this.watchedFiles)
     const digests = new Map(Array.from(graph.sources, ([filename, source]) => [filename, sha256Hex(source)]))
-    const dirty = new Set<string>()
-    for (const [filename, digest] of digests) {
-      if (digest !== this.previousSources.get(filename)) dirty.add(filename)
+    const reasons = changedDependencies(digests, graph.edges, this.previousSources, this.previousEdges)
+    for (const filename of files) {
+      if (!this.previousEntries.has(filename)) reasons.set(filename, { kind: 'initial' })
     }
-    for (const filename of this.previousSources.keys()) {
-      if (!digests.has(filename)) dirty.add(filename)
-    }
-    for (const [filename, imports] of graph.edges) {
-      const previousImports = this.previousEdges.get(filename)
-      if (
-        !previousImports ||
-        imports.size !== previousImports.size ||
-        [...imports].some((dependency) => !previousImports.has(dependency))
-      ) {
-        dirty.add(filename)
-      }
-    }
-    this.propagate(dirty, graph.edges)
     return {
-      changed: new Set(files.filter((filename) => dirty.has(filename) || !this.previousEntries.has(filename))),
+      changed: new Set(files.filter((filename) => reasons.has(filename))),
+      reasons,
       dependencies: this.watchedFiles,
       commit: () => {
         this.previousSources = digests
         this.previousEdges = graph.edges
         this.previousEntries = new Set(files)
       },
-    }
-  }
-
-  private propagate(dirty: Set<string>, currentEdges: Map<string, Set<string>>): void {
-    const dependents = new Map<string, Set<string>>()
-    for (const edges of [currentEdges, this.previousEdges]) {
-      for (const [importer, imports] of edges) {
-        for (const dependency of imports) {
-          if (!dependents.has(dependency)) dependents.set(dependency, new Set())
-          dependents.get(dependency)?.add(importer)
-        }
-      }
-    }
-    const pending = [...dirty]
-    for (let index = 0; index < pending.length; index++) {
-      for (const importer of dependents.get(pending[index]) ?? []) {
-        if (!dirty.has(importer)) {
-          dirty.add(importer)
-          pending.push(importer)
-        }
-      }
     }
   }
 }
