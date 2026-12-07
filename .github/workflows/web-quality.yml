@@ -5,10 +5,14 @@ on:
     branches: [master]
     paths:
       - "web/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
       - ".github/workflows/web-quality.yml"
   pull_request:
     paths:
       - "web/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
   workflow_dispatch:
 
 permissions:
@@ -34,11 +38,11 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-      - name: Install docs deps
-        run: pnpm --dir web install --ignore-workspace --frozen-lockfile
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
       - name: Audit docs dependencies
-        run: pnpm --dir web audit --ignore-workspace --audit-level=moderate
+        run: pnpm audit --audit-level=moderate
       - name: Typecheck + build
         run: pnpm --dir web build
       - name: Check SEO artifacts

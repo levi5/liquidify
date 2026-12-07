@@ -7,13 +7,13 @@ updates:
     groups:
       github-actions:
         patterns: ['*']
+  # pnpm workspaces share the root pnpm-lock.yaml. Configuring a nested
+  # directory makes Dependabot update web/package.json without the root
+  # lockfile, so `pnpm install --frozen-lockfile` fails in CI.
+  # The root entry discovers packages declared in pnpm-workspace.yaml
+  # (including web/) and updates the shared lockfile.
   - package-ecosystem: npm
     directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-  - package-ecosystem: npm
-    directory: /web
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
