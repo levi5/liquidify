@@ -109,6 +109,9 @@ jobs:
       - name: Example build test
         run: node --test tests/example-build.test.mjs
         timeout-minutes: 5
+      - name: Validate example output snapshot and schemas
+        run: node --test tests/example-output-snapshot.test.mjs
+        timeout-minutes: 5
       - name: Validate independently installed example theme
         run: pnpm test:example:installed
       - name: Install Chromium for example store UI tests

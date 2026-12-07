@@ -70,6 +70,8 @@
     "test:example:ui": "npm run build && playwright test --config tests/ui/playwright.config.mjs",
     "test:example:ui:update": "npm run build && playwright test --config tests/ui/playwright.config.mjs --update-snapshots",
     "test:example:installed": "npm run build && node scripts/test-installed-example.mjs",
+    "test:example:snapshot": "npm run build && node --test tests/example-output-snapshot.test.mjs",
+    "test:example:snapshot:update": "npm run build && node scripts/update-example-snapshot.mjs",
     "benchmark:example": "npm run build && node benchmarks/example-build.mjs",
     "test:fast": "npm run build && node --test tests/cli-args.test.mjs tests/string-utils.test.mjs tests/liquid-content.test.mjs tests/expression-cache.test.mjs tests/config-loader.test.mjs"
   },
