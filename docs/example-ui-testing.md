@@ -5,6 +5,7 @@ UI validation must use the compiled example store in
 
 ```sh
 pnpm install --frozen-lockfile
+sudo apt-get install -y fonts-noto-core fonts-liberation
 pnpm exec playwright install chromium
 pnpm test:example:ui
 ```
@@ -47,6 +48,11 @@ Updating snapshots is not a fix for overflow, missing assets or broken
 interactions. Use Playwright's locked Chromium version on Linux for the checked-in
 baselines. `CHROME_BIN` optionally selects another browser for local debugging,
 but its screenshots may differ.
+
+Linux screenshot runs use `tests/ui/fonts.conf` to resolve `system-ui` to Noto
+Sans, matching the reviewed Studio baselines. Install the font packages above
+before running or updating screenshots; Chromium's dependencies alone do not
+provide Noto Sans. `FONTCONFIG_FILE` can override this configuration for debugging.
 
 ## Scope and limitations
 

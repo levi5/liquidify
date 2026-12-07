@@ -113,6 +113,8 @@ jobs:
         run: pnpm test:example:installed
       - name: Install Chromium for example store UI tests
         run: pnpm exec playwright install --with-deps chromium
+      - name: Install screenshot baseline fonts
+        run: sudo apt-get install -y fonts-noto-core fonts-liberation
       - name: Validate example interactions in both CSP modes
         run: CHROME_BIN="$(node -e 'console.log(require("@playwright/test").chromium.executablePath())')" pnpm test:example:browser
       - name: Validate example store layout and visual regressions

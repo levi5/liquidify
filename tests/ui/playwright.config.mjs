@@ -1,4 +1,7 @@
 import { defineConfig } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+
+if (process.platform === 'linux') process.env.FONTCONFIG_FILE ??= fileURLToPath(new URL('./fonts.conf', import.meta.url))
 
 const exampleURL = `http://127.0.0.1:${process.env.EXAMPLE_UI_PORT ?? 4179}`
 const studioURL = `http://127.0.0.1:${process.env.STUDIO_UI_PORT ?? 4180}`
