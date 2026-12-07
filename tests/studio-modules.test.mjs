@@ -11,9 +11,10 @@ import { tokenizeCss, tokenizeJson, tokenizeLiquid } from '#dist/presentation/st
 import { formatCode, formatCss, formatJson, formatLiquid } from '#dist/presentation/studio/client/code-format.js'
 import { makeLiquidifyBuilder } from '#dist/main/factories/make-liquidify-builder.js'
 import { SilentLogger } from '#dist/shared/logger.js'
+import { createTemporaryDirectory } from '#tests/helpers/temp-directory.mjs'
 
 async function fixture(run) {
-  const root = await fs.mkdtemp('/tmp/opencode/liquidify-studio-')
+  const root = createTemporaryDirectory('liquidify-studio-')
   const componentsDir = path.join(root, 'src')
   const output = path.join(root, 'out')
   await fs.mkdir(componentsDir)

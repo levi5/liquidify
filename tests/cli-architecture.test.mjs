@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { glob } from 'glob'
@@ -39,7 +40,7 @@ test('all four executable aliases use the relocated CLI and report the same vers
     assert.match(filename, /^dist\/cli\/(?:index|watch)\.js$/)
     assert.match(fs.readFileSync(filename, 'utf8'), /^#!\/usr\/bin\/env node/)
     const result = spawnSync(process.execPath, [path.resolve(filename), '--version', '--json'], {
-      cwd: '/tmp/opencode',
+      cwd: os.tmpdir(),
       encoding: 'utf8',
       timeout: 10000,
     })

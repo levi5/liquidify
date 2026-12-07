@@ -11,9 +11,10 @@ import { SilentLogger } from '#dist/shared/logger.js'
 import { STUDIO_SOURCE_BUDGET } from '#dist/infra/adapters/studio/source-graph.js'
 import { validateStudioRequest } from '#dist/presentation/studio/request-body.js'
 import { observeBuildReview } from '#dist/presentation/studio/client/build-review.js'
+import { createTemporaryDirectory } from '#tests/helpers/temp-directory.mjs'
 
 async function fixture(run) {
-  const root = await fs.mkdtemp('/tmp/opencode/studio-inspector-')
+  const root = createTemporaryDirectory('studio-inspector-')
   const config = {
     cwd: root,
     componentsDir: path.join(root, 'src'),
