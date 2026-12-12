@@ -10,7 +10,7 @@ if (typeof globalThis.location?.origin === 'string' && globalThis.location.origi
 }
 
 scope.onmessage = (event) => {
-  if (event.origin && !trustedOrigins.has(event.origin)) {
+  if (typeof event.origin !== 'string' || event.origin.length === 0 || !trustedOrigins.has(event.origin)) {
     return
   }
 
