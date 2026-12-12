@@ -77,7 +77,7 @@ export class LiquidAttributeConverter {
     try {
       const output = this.convertAttribute(attribute, renames, context)
       if (isJSXAttribute(attribute) && isJSXExpressionContainer(attribute.value) && isExpression(attribute.value.expression))
-        this.mappings?.record(attribute.value.expression, output.trim())
+        this.mappings?.record(attribute.value.expression, output.trim(), context?.currentFilePath)
       return output
     } catch (error) {
       if (collector === undefined) throw error

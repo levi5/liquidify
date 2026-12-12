@@ -1,5 +1,6 @@
 import type { Diagnostic } from '@core/entities/diagnostic'
 import type { StudioProjectResult } from '@core/entities/studio'
+import type { LiquidSourceMapping } from '@core/entities/compile-result'
 
 export interface StudioSourceFile {
   filename: string
@@ -19,6 +20,7 @@ export interface StudioOutputFile {
   hash: string
   content: string
   truncated: boolean
+  mappings?: { source: string; sourceHash: string; ranges: LiquidSourceMapping[] }[]
 }
 
 export interface StudioInspectionResult {

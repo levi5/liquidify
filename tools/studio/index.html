@@ -83,7 +83,7 @@
       </details>
       <div class="debug-grid">
       <div class="debug-column">
-      <div class="debug-label"><label for="debug-context">Context (JSON object)</label><button id="debug-format" class="text-button" type="button">Format JSON</button></div>
+        <div class="debug-label"><label for="debug-context">Context (JSON object)</label><button id="debug-format" class="text-button" type="button" title="Format JSON" aria-label="Format JSON">⇥</button></div>
       <textarea id="debug-context" spellcheck="false" aria-describedby="debug-status">{
   "product": { "title": "Example", "price": 150 }
 }</textarea>
@@ -94,7 +94,7 @@
       <p id="debug-status" aria-live="polite">Compile TSX first, then render with your context.</p>
       <section id="trace-panel" class="trace-panel" hidden aria-label="Liquid execution trace">
         <div class="trace-heading"><h3>Execution trace <span class="file-label">LOCAL LIQUIDJS · RECORDED AFTER EXECUTION</span></h3>
-          <div><button id="trace-prev" class="secondary compact" type="button">Previous</button> <span id="trace-position" aria-live="polite"></span> <button id="trace-next" class="secondary compact" type="button">Next</button></div>
+          <div><button id="trace-prev" class="secondary compact" type="button" title="Previous event" aria-label="Previous event">◀</button> <span id="trace-position" aria-live="polite"></span> <button id="trace-next" class="secondary compact" type="button" title="Next event" aria-label="Next event">▶</button></div>
         </div>
         <p class="section-note">Executed Liquid tags and outputs only; block events appear after their children. Variable snapshots are bounded. This is a replay, not live breakpoints.</p>
         <pre id="trace-token"></pre>

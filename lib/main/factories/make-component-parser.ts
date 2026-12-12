@@ -34,6 +34,7 @@ export function makeComponentParser(dependencies: ParserDependencies) {
     reactCompiler: new ReactComponentCompiler(compiler, new CssInjector(), react ?? {}, projectRoot, logger),
     schemaExtractor: new SchemaExtractor(fileSystem, resolver, logger),
     scriptGenerator: new ScriptGenerator(compiler),
+    liquidMappings: dependencies.liquidMappings,
   })
   return { parser, astParser, resolver }
 }

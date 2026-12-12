@@ -24,3 +24,10 @@ test('trace is bounded while renderer completes and partial loading is blocked',
   assert.equal(trace.truncated(), true)
   await assert.rejects(createTraceEngine().engine.parseAndRender("{% render 'unsafe' %}"), /unavailable/)
 })
+
+test('Shopify metadata blocks are skipped without hiding unsupported runtime tags', async () => {
+  const trace = createTraceEngine()
+  assert.equal(await trace.engine.parseAndRender('<p>{{ product.title }}</p>{% stylesheet %}p{color:red}{% endstylesheet %}{% schema %}{"name":"x"}{% endschema %}', { product: { title: 'Sale' } }), '<p>Sale</p>')
+  await assert.rejects(createTraceEngine().engine.parseAndRender('{% stylesheet %}broken'), /endstylesheet/)
+  await assert.rejects(createTraceEngine().engine.parseAndRender('{% mystery %}'), /mystery/)
+})
