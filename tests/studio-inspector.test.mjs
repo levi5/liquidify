@@ -113,7 +113,7 @@ it('Inspector keeps sources and source-located diagnostics when compilation or p
   await fixture(async (config) => {
     await fs.writeFile(
       path.join(config.componentsDir, 'Broken.tsx'),
-      '"use snippets"; export default function Broken() { return <p>{product.price.toFixed(2)}</p> }',
+      '"use snippets"; export default function Broken() { return <p>{product.price.toFixed(product.precision)}</p> }',
     )
     const response = await makeStudioOperations(config).execute({ operation: 'inspect' })
     assert.equal(response.status, 'error')

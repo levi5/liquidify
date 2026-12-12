@@ -98,8 +98,8 @@ export default function List({ items, limit }) {
 }`,
       '/theme/src/components/snippets/List.tsx',
     )
-    assert.match(component.html, /{% assign visible = items \| slice: 0, limit %}/)
-    assert.doesNotMatch(component.html, /\| minus:/)
+    assert.match(component.html, /{% if liquidify_slice_end_\d+ < 0 %}/)
+    assert.match(component.html, /{% assign visible = items \| slice: liquidify_slice_start_\d+, liquidify_slice_length_\d+ %}/)
   })
 
   it('compiles .slice(dynamicStart, dynamicEnd) with a temp length assign', async () => {
@@ -112,8 +112,11 @@ export default function List({ items, start, end }) {
 }`,
       '/theme/src/components/snippets/List.tsx',
     )
-    assert.match(component.html, /{% assign liquidify_slice_\d+ = end \| minus: start %}/)
-    assert.match(component.html, /{% assign visible = items \| slice: start, liquidify_slice_\d+ %}/)
+    assert.match(
+      component.html,
+      /{% assign liquidify_slice_length_\d+ = liquidify_slice_end_\d+ \| minus: liquidify_slice_start_\d+ \| at_least: 0 %}/,
+    )
+    assert.match(component.html, /{% assign visible = items \| slice: liquidify_slice_start_\d+, liquidify_slice_length_\d+ %}/)
   })
 
   it('keeps chained string concatenation as append instead of plus', async () => {

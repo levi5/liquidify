@@ -29,6 +29,7 @@ import { _match } from 'funcio'
 import { ValidationError } from '@core/errors/validation-error'
 import { ParsingContext } from '@core/entities/parsing-context'
 import { hoistLogicalOperators } from '@adapters/parsers/babel/liquid/pipe-guard'
+import { unsupportedExpression } from '@adapters/parsers/babel/liquid/call-validation'
 
 export class LiquidLoopParser {
   public renderBody?: (body: unknown, renames?: Record<string, string>, context?: ParsingContext) => string
@@ -130,7 +131,12 @@ export class LiquidLoopParser {
     const callback = expr.arguments[0]
     return _match(!isArrowFunctionExpression(callback as Node) || (callback as { params: unknown[] }).params.length === 0)
       .with(true, () => {
-        throw new ValidationError('Liquid .map() requires an inline arrow callback such as items.map(item => item.title).')
+        throw unsupportedExpression(
+          expr,
+          'Liquid .map() requires an inline arrow callback such as items.map(item => item.title).',
+          context,
+          'Replace the callback reference with an inline arrow function.',
+        )
       })
       .with(false, () => this.renderValidMap(callee, callback as ArrowFunctionExpression, renames, context))
       .exec() as string

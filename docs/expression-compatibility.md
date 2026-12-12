@@ -63,15 +63,19 @@ preprocessing; new TSX should prefer supported helper calls.
 - `.slice(start)` explicitly supplies a length to Liquid, preserving the tail
   instead of Liquid's default single-character slice.
 - `.slice(start, end)` uses a length of `end - start`.
-- Bounds must be integers; negative literal indices are rejected. Dynamic bounds
-  are supported for the existing non-negative range workflow.
-- `.substring()` supports constant non-negative integer bounds, swapping reversed
-  bounds as JavaScript does. Use `.slice()` for dynamic bounds.
+- Bounds must be integers. Negative literal and dynamic indices count from the end
+  and are clamped to the collection size. Dynamic non-integer values and JavaScript
+  coercion are not guaranteed.
+- `.substring()` supports constant and dynamic integer bounds, clamping negative
+  values to zero and swapping reversed bounds.
+  Dynamic non-integer values and JavaScript coercion are not guaranteed.
 - `.replace(search, replacement)` uses `replace_first`.
 - `.replaceAll(search, replacement)` uses `replace`.
-- Replacement operations require a non-empty literal search string and a literal
-  replacement. Regular expressions, callbacks, dynamic replacements and JavaScript
-  `$` substitution patterns are rejected.
+- Replacement operations accept a non-empty literal search string or a regular
+  expression containing only literal characters (including escaped punctuation,
+  with no flags or `g`) and a literal replacement.
+  Other regular expressions, callbacks, dynamic replacements and JavaScript `$`
+  substitution patterns are rejected. `replaceAll` requires `g` for regexes.
 - `.split()` requires one literal separator. Implicit separators, limits and
   regular expressions are rejected.
 - `.at(index)` selects one array element or string character, including negative
@@ -96,10 +100,17 @@ preprocessing; new TSX should prefer supported helper calls.
   because Liquid has no general array-literal syntax.
 - Object literals cannot be used as output and `json()`/`raw()` reject literal
   objects and arrays. Pass a Liquid value or render individual properties instead.
-- JavaScript sort comparators and `.toFixed()` are not supported. Prefer explicit
-  Liquid sorting and Shopify money helpers.
-- `Math.max()` and `Math.min()` accept exactly two plain arguments. Additional
-  arguments and spreads fail rather than being ignored.
+- `.toFixed()` accepts a constant precision up to 20 on dynamic numeric values.
+  It uses Liquid rounding and pads trailing zeros; floating-point edge cases,
+  negative zero and very large numbers can differ from JavaScript. Literal
+  numeric calls are evaluated at compile time.
+- `.sort((a, b) => a.price - b.price)` and the reversed comparator compile to
+  Liquid `sort` (and `reverse` for descending order). Properties must contain
+  comparable numbers. Unlike JavaScript, Liquid filters do not mutate the
+  original array; do not rely on the side effect. Other comparators are rejected.
+- `Math.max()` and `Math.min()` accept one or more plain numeric arguments. Zero
+  arguments and spreads fail rather than being ignored; JavaScript's `NaN` and
+  cross-type coercion semantics are not guaranteed.
 
 These restrictions describe the supported subset, not universal JavaScript/Liquid
 equivalence. Unicode indexing, dynamic negative bounds, type coercion and other
