@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Liquid } from 'liquidjs'
 import { compile } from '#dist/compiler.js'
+import { stripHtmlAndWhitespace } from '#tests/helpers/html.mjs'
 
 const engine = new Liquid({ strictFilters: true })
 
@@ -63,7 +64,7 @@ test('boolean assignments and helper arguments never assign a comparison directl
   assert.doesNotMatch(liquid, /{{[^}]* (?:==|!=|>=|<=|>|<) /)
   for (const price of [1, 5]) {
     const html = await engine.parseAndRender(liquid, { product: { price } })
-    assert.equal(html.replace(/<[^>]+>|\s/g, ''), `${price > 2}:${!(price > 2)}:${price > 2}`)
+    assert.equal(stripHtmlAndWhitespace(html), `${price > 2}:${!(price > 2)}:${price > 2}`)
   }
 })
 

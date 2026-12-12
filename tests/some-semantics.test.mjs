@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Liquid } from 'liquidjs'
 import { compile } from '#dist/compiler.js'
+import { stripHtmlAndWhitespace } from '#tests/helpers/html.mjs'
 
 const engine = new Liquid({ strictFilters: true })
 
@@ -37,7 +38,7 @@ test('.some() evaluates predicates and their temporary assignments inside each i
       [{ value: 'yes', active: false, other: true, children: [{ value: 0 }] }],
     ]) {
       const html = await engine.parseAndRender(result.liquid, { items })
-      assert.equal(html.replace(/<[^>]+>|\s/g, ''), String(evaluate(items)), expression)
+      assert.equal(stripHtmlAndWhitespace(html), String(evaluate(items)), expression)
     }
   }
 })
@@ -47,7 +48,7 @@ test('.some() treats zero, empty strings, false and nil as falsy', async () => {
   assert.deepEqual(result.diagnostics, [])
   for (const value of [0, '', false, null, 1, 'yes']) {
     const html = await engine.parseAndRender(result.liquid, { items: [{ value }] })
-    assert.equal(html.replace(/<[^>]+>|\s/g, ''), String(Boolean(value)))
+    assert.equal(stripHtmlAndWhitespace(html), String(Boolean(value)))
   }
 })
 

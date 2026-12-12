@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Liquid } from 'liquidjs'
 import { compile } from '#dist/compiler.js'
+import { stripHtml } from '#tests/helpers/html.mjs'
 
 const engine = new Liquid({ strictFilters: true })
 
@@ -22,7 +23,7 @@ function text(html) {
 }
 
 function rawText(html) {
-  return html.replace(/<[^>]+>/g, '')
+  return stripHtml(html)
 }
 
 async function marked(expression, data) {

@@ -23,13 +23,8 @@ function browserErrors(page) {
 const fingerprint = () =>
   ['assets/theme.js', 'assets/global.css', 'liquidify.config.json'].map((filename) => {
     const file = path.join(example, filename)
-    const fd = fs.openSync(file, 'r')
-    try {
-      const content = fs.readFileSync(fd)
-      return { filename, time: fs.fstatSync(fd).mtimeMs, hash: createHash('sha256').update(content).digest('hex') }
-    } finally {
-      fs.closeSync(fd)
-    }
+    const content = fs.readFileSync(file)
+    return { filename, time: fs.statSync(file).mtimeMs, hash: createHash('sha256').update(content).digest('hex') }
   })
 
 test('Theme inspector navigates real components, generated ownership, dependency impact and build review', async ({ page }) => {
