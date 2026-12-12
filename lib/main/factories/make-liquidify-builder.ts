@@ -46,7 +46,14 @@ export function makeLiquidifyBuilder(configuration: LiquidifyConfig, dependencie
   const logger = new DiagnosticLogger(dependencies.logger ?? new ConsoleLogger(), diagnostics)
   const fileSystem = dependencies.fileSystem ?? new NodeFileSystem(options.output)
   const compiler = new EsbuildCompiler({ mode: options.mode, sourcemap: options.sourcemap })
-  const { parser, astParser, resolver } = makeComponentParser({ fileSystem, compiler, logger, projectRoot, react: options.react, liquidMappings: dependencies.liquidMappings })
+  const { parser, astParser, resolver } = makeComponentParser({
+    fileSystem,
+    compiler,
+    logger,
+    projectRoot,
+    react: options.react,
+    liquidMappings: dependencies.liquidMappings,
+  })
 
   const manifest = new OutputManifest(options.output, fileSystem, logger, { force: options.force })
   const generator = new LiquidFileSystemGenerator({ outputDir: options.output, force: options.force }, fileSystem, logger, manifest)

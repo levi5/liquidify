@@ -41,14 +41,14 @@ function stop(): void {
 export function setDebugResult(result?: StudioResponse): void {
   stop()
   clearTrace()
-  liquid = result?.operation === 'compile' && result.status === 'success' && result.data && 'assets' in result.data
-    ? result.data.liquid
-    : undefined
+  liquid =
+    result?.operation === 'compile' && result.status === 'success' && result.data && 'assets' in result.data
+      ? result.data.liquid
+      : undefined
   get<HTMLButtonElement>('#debug-run').disabled = liquid === undefined
   get('#debug-output').textContent = ''
-  get('#debug-status').textContent = liquid === undefined
-    ? 'Compile TSX first, then render with your context.'
-    : 'Ready to render the compiled Liquid locally.'
+  get('#debug-status').textContent =
+    liquid === undefined ? 'Compile TSX first, then render with your context.' : 'Ready to render the compiled Liquid locally.'
 }
 
 export function initializeDebug(): void {
@@ -61,10 +61,16 @@ export function initializeDebug(): void {
     get('#debug-status').textContent = 'Context changed. Render again to update the output.'
   })
   get('#trace-prev').addEventListener('click', () => {
-    if (traceIndex > 0) { traceIndex--; showTrace() }
+    if (traceIndex > 0) {
+      traceIndex--
+      showTrace()
+    }
   })
   get('#trace-next').addEventListener('click', () => {
-    if (traceIndex + 1 < events.length) { traceIndex++; showTrace() }
+    if (traceIndex + 1 < events.length) {
+      traceIndex++
+      showTrace()
+    }
   })
   get('#debug-format').addEventListener('click', () => {
     const input = get<HTMLTextAreaElement>('#debug-context')
@@ -103,7 +109,9 @@ export function initializeDebug(): void {
       worker = new Worker('/debug-worker.js')
       worker.onmessage = (event: MessageEvent<{ output?: string; error?: string; events?: TraceEvent[]; truncated?: boolean }>) => {
         stop()
-        status.textContent = event.data.error ? `Simulation failed: ${event.data.error}` : 'Rendered locally with LiquidJS; verify on Shopify.'
+        status.textContent = event.data.error
+          ? `Simulation failed: ${event.data.error}`
+          : 'Rendered locally with LiquidJS; verify on Shopify.'
         output.textContent = event.data.output ?? ''
         events = event.data.events ?? []
         traceTruncated = event.data.truncated ?? false

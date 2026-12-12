@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { compile } from '#dist/compiler.js'
 
-const source = '"use snippets"; export default function Card(){return <div>{product.title}{product.available ? <b>yes</b> : <i>no</i>}{products.map(p => <span>{p.title}</span>)}</div>}'
+const source =
+  '"use snippets"; export default function Card(){return <div>{product.title}{product.available ? <b>yes</b> : <i>no</i>}{products.map(p => <span>{p.title}</span>)}</div>}'
 
 test('optional mappings point to actual output without modifying it', async () => {
   const ordinary = await compile(source)

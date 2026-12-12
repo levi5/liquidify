@@ -9,12 +9,24 @@ test('trace records real assignment, branch, loop scopes and output without chan
   const assign = trace.events.find((event) => event.token.includes('assign'))
   assert.equal(JSON.parse(assign.after).count, 2)
   const outputs = trace.events.filter((event) => event.token === '{{ item }}')
-  assert.deepEqual(outputs.map((event) => JSON.parse(event.before).item), ['A', 'B'])
-  assert.deepEqual(outputs.map((event) => event.output), ['A', 'B'])
-  assert.equal(trace.events.some((event) => template.slice(event.start, event.end) !== event.token), false)
+  assert.deepEqual(
+    outputs.map((event) => JSON.parse(event.before).item),
+    ['A', 'B'],
+  )
+  assert.deepEqual(
+    outputs.map((event) => event.output),
+    ['A', 'B'],
+  )
+  assert.equal(
+    trace.events.some((event) => template.slice(event.start, event.end) !== event.token),
+    false,
+  )
   const falseBranch = createTraceEngine()
   await falseBranch.engine.parseAndRender(template, { show: false, items: ['A'] })
-  assert.equal(falseBranch.events.some((event) => event.token === '{{ item }}'), false)
+  assert.equal(
+    falseBranch.events.some((event) => event.token === '{{ item }}'),
+    false,
+  )
 })
 
 test('trace is bounded while renderer completes and partial loading is blocked', async () => {
@@ -27,7 +39,13 @@ test('trace is bounded while renderer completes and partial loading is blocked',
 
 test('Shopify metadata blocks are skipped without hiding unsupported runtime tags', async () => {
   const trace = createTraceEngine()
-  assert.equal(await trace.engine.parseAndRender('<p>{{ product.title }}</p>{% stylesheet %}p{color:red}{% endstylesheet %}{% schema %}{"name":"x"}{% endschema %}', { product: { title: 'Sale' } }), '<p>Sale</p>')
+  assert.equal(
+    await trace.engine.parseAndRender(
+      '<p>{{ product.title }}</p>{% stylesheet %}p{color:red}{% endstylesheet %}{% schema %}{"name":"x"}{% endschema %}',
+      { product: { title: 'Sale' } },
+    ),
+    '<p>Sale</p>',
+  )
   await assert.rejects(createTraceEngine().engine.parseAndRender('{% stylesheet %}broken'), /endstylesheet/)
   await assert.rejects(createTraceEngine().engine.parseAndRender('{% mystery %}'), /mystery/)
 })

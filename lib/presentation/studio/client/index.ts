@@ -11,7 +11,13 @@ import { observeBuildReview } from '@presentation/studio/client/build-review'
 import { openInspectorSource } from '@presentation/studio/client/theme-inspector'
 import { initializeDebug, setDebugResult } from '@presentation/studio/client/debug'
 import { initializeSourceMappings, setSourceMappings } from '@presentation/studio/client/source-mapping'
-import { changeProjectSource, projectCompileMessage, projectCompileResponse, projectSourceSelected, setProjectInspection } from '@presentation/studio/client/project-source'
+import {
+  changeProjectSource,
+  projectCompileMessage,
+  projectCompileResponse,
+  projectSourceSelected,
+  setProjectInspection,
+} from '@presentation/studio/client/project-source'
 
 let operation: StudioOperation = 'inspect'
 let inspectionReport: StudioResponse | undefined
@@ -70,24 +76,27 @@ function loadProjectSources(): void {
   busy(true)
   controller = new AbortController()
   get('#status').textContent = 'Discovering project files and compiling in memory…'
-  void execute({ operation: 'inspect' }, controller.signal).then((response) => {
-    if (!response.data || !('nodes' in response.data)) throw new Error('Project sources could not be discovered.')
-    inspectionReport = response
-    setProjectInspection(response)
-    const picker = get<HTMLSelectElement>('#project-source')
-    if (!projectSourceSelected() && !get<HTMLTextAreaElement>('#source').value.trim() && picker.options.length > 1) {
-      picker.selectedIndex = 1
-      picker.dispatchEvent(new Event('change'))
-    }
-    get('#status').textContent = projectSourceSelected()
-      ? 'Project files loaded. Choose a file and run to build it with project imports.'
-      : 'Project files loaded. Select a TSX file; run to build it with project imports.'
-  }).catch((error: unknown) => {
-    get('#status').textContent = error instanceof Error && error.name === 'AbortError' ? 'Operation cancelled.' : String(error)
-  }).finally(() => {
-    controller = undefined
-    busy(false)
-  })
+  void execute({ operation: 'inspect' }, controller.signal)
+    .then((response) => {
+      if (!response.data || !('nodes' in response.data)) throw new Error('Project sources could not be discovered.')
+      inspectionReport = response
+      setProjectInspection(response)
+      const picker = get<HTMLSelectElement>('#project-source')
+      if (!projectSourceSelected() && !get<HTMLTextAreaElement>('#source').value.trim() && picker.options.length > 1) {
+        picker.selectedIndex = 1
+        picker.dispatchEvent(new Event('change'))
+      }
+      get('#status').textContent = projectSourceSelected()
+        ? 'Project files loaded. Choose a file and run to build it with project imports.'
+        : 'Project files loaded. Select a TSX file; run to build it with project imports.'
+    })
+    .catch((error: unknown) => {
+      get('#status').textContent = error instanceof Error && error.name === 'AbortError' ? 'Operation cancelled.' : String(error)
+    })
+    .finally(() => {
+      controller = undefined
+      busy(false)
+    })
 }
 
 async function run(): Promise<void> {
@@ -164,7 +173,9 @@ void session()
       get('#code-output').hidden = true
       get('#asset-output').replaceChildren()
       get('#empty-result').hidden = false
-      get('#status').textContent = projectSourceSelected() ? 'Project source loaded. Run operation to build the project.' : 'Standalone editor restored.'
+      get('#status').textContent = projectSourceSelected()
+        ? 'Project source loaded. Run operation to build the project.'
+        : 'Standalone editor restored.'
     })
     get('#load-project-sources').addEventListener('click', loadProjectSources)
     document.addEventListener('studio:source', (event) => {
