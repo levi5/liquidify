@@ -105,6 +105,9 @@ export async function prepareExampleStore() {
         id,
         blocks: (entry.block_order ?? []).map((blockId) => ({ ...entry.blocks[blockId], id: blockId, shopify_attributes: '' })),
       }
+      if (section.settings && typeof section.settings.collection === 'string' && globals.collections[section.settings.collection]) {
+        section.settings.collection = globals.collections[section.settings.collection]
+      }
       const html = await engine.renderFile(entry.type, { ...globals, section }, { globals })
       rendered.push(`<div id="shopify-section-${id}" class="shopify-section">${html}</div>`)
     }
