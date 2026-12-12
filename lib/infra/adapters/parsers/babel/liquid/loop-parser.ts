@@ -22,10 +22,13 @@ import {
   type OptionalCallExpression,
   isVariableDeclaration,
   isIfStatement,
+  isJSXElement,
+  isJSXFragment,
 } from '@babel/types'
 import { _match } from 'funcio'
 import { ValidationError } from '@core/errors/validation-error'
-import type { ParsingContext } from '@core/entities/parsing-context'
+import { ParsingContext } from '@core/entities/parsing-context'
+import { hoistLogicalOperators } from '@adapters/parsers/babel/liquid/pipe-guard'
 
 export class LiquidLoopParser {
   public renderBody?: (body: unknown, renames?: Record<string, string>, context?: ParsingContext) => string
@@ -68,6 +71,46 @@ export class LiquidLoopParser {
       .with('map', () => this.renderMap(expr, expr.callee as MemberExpression, renames, context))
       .with(this.methodName(expr.callee), () => '')
       .exec() as string
+  }
+
+  public renderMapJoin(expr: CallExpression, join: CallExpression, renames?: Record<string, string>, context?: ParsingContext): string {
+    const callee = expr.callee as MemberExpression
+    const callback = expr.arguments[0]
+    if (context === undefined) throw new ValidationError('Liquid .map().join() requires a parsing context.')
+    const location = expr.loc?.start ? { line: expr.loc.start.line, column: expr.loc.start.column + 1 } : undefined
+    const fail = (message: string): never => {
+      throw new ValidationError(message, context.currentFilePath, location, { code: 'LQ_UNSUPPORTED_EXPRESSION', phase: 'transform' })
+    }
+    if (!isArrowFunctionExpression(callback) || callback.params.length === 0 || !isIdentifier(callback.params[0]))
+      fail('Liquid .map().join() requires an inline arrow callback such as items.map(item => item.title).join(", ").')
+    const fn = callback as ArrowFunctionExpression
+    const itemName = this.paramNameOf(fn.params, 0, 'item')
+    const localRenames = { ...renames, ...this.indexRenames(fn) }
+    const slice = this.sliceSuffix(callee, renames, context)
+    const arrayTarget = this.extractArrayTarget(callee)
+    const arrayCode = this.liquidVariableParser.generateLiquidCode(arrayTarget as Node, false, renames, context)
+    if (arrayCode === '') fail('Liquid .map().join() requires an array target such as items.map(...).join(...).')
+    const returnNode = this.extractReturnNode(fn)
+    if (returnNode === null) fail('Liquid .map().join() requires a callback that returns a value.')
+    if (isJSXElement(returnNode) || isJSXFragment(returnNode))
+      fail('Liquid .map().join() requires a scalar callback value. Render JSX with .map() directly instead of joining elements.')
+    const separatorNode = join.arguments[0]
+    const rawSeparatorCode = separatorNode
+      ? this.liquidVariableParser.generateLiquidCode(separatorNode as Node, false, renames, context)
+      : '","'
+    const separatorCode = hoistLogicalOperators(rawSeparatorCode, 'map_join_separator_value', context)
+    const result = context.allocateName('map_join')
+    const part = context.allocateName('map_join_item')
+    const separator = context.allocateName('map_join_separator')
+    const iterationContext = ParsingContext.derive(context, { pendingAssigns: new Set(), processedNodes: new Set() })
+    const rawValueCode = this.liquidVariableParser.generateLiquidCode(returnNode as Node, false, localRenames, iterationContext)
+    const valueCode = hoistLogicalOperators(rawValueCode, 'map_join_value', iterationContext)
+    const valueAssigns = iterationContext.getPendingAssigns()
+    const assignments = this.mapAssignments(fn, iterationContext)
+    context.addPendingAssign(
+      `{% assign ${result} = "" %}\n{% assign ${separator} = ${separatorCode} %}\n{% for ${itemName} in ${arrayCode}${slice} %}\n${assignments}${valueAssigns}{% assign ${part} = ${valueCode} %}\n{% if forloop.first %}{% assign ${result} = ${part} %}{% else %}{% assign ${result} = ${result} | append: ${separator} | append: ${part} %}{% endif %}\n{% endfor %}`,
+    )
+    return result
   }
 
   private paramNameOf(params: ArrowFunctionExpression['params'], index: number, fallback: string): string {

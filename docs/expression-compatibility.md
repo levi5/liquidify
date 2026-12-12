@@ -74,6 +74,18 @@ preprocessing; new TSX should prefer supported helper calls.
   `$` substitution patterns are rejected.
 - `.split()` requires one literal separator. Implicit separators, limits and
   regular expressions are rejected.
+- `.startsWith()` and `.endsWith()` accept one string argument, including dynamic
+  values. They compare the matching prefix or suffix with Liquid `slice` and
+  `size`, so empty searches behave like JavaScript and a longer search is false.
+- `.includes()` in output or assignments materializes a real boolean instead of
+  emitting `contains` as a value. It preserves substring checks for strings and
+  membership for arrays of primitive values; JavaScript object identity cannot be
+  represented in Liquid.
+- `.map(...).join(...)` compiles to a Liquid loop that appends each mapped scalar
+  with the requested separator. Callback indices, `slice(...)` ranges, block
+  callbacks and an omitted separator (`","`, as in JavaScript) are supported.
+  JSX callback values are rejected because joining rendered elements has no
+  equivalent string result.
 - JavaScript sort comparators and `.toFixed()` are not supported. Prefer explicit
   Liquid sorting and Shopify money helpers.
 - `Math.max()` and `Math.min()` accept exactly two plain arguments. Additional
@@ -93,9 +105,12 @@ result with JavaScript, rather than only snapshotting generated code.
   and additional statements are rejected rather than partially compiled.
 - Predicate calculations run inside each iteration, including nested `.some()`
   loops. Conditions treat `nil`, `false`, `0` and `""` as falsy.
-- `.some()` and `.find()` do not accept `thisArg`; `.includes()` does not accept
-  `fromIndex`. `.toString(radix)`, JSON serialization options and extra arguments
-  to unary Math operations are rejected.
+- `.every()` uses the same predicate rules as `.some()` and returns `true` for an
+  empty array, matching JavaScript short-circuit semantics.
+- `.some()`, `.every()` and `.find()` do not accept `thisArg`; `.includes()`,
+  `.startsWith()` and `.endsWith()` do not accept a start position. `.toString(radix)`,
+  JSON serialization options and extra arguments to unary Math operations are
+  rejected.
 - Calls cannot use spread arguments. Supported methods and helpers validate
   argument counts instead of silently dropping extras. Helper option objects
   reject spreads, methods and computed keys instead of omitting them.

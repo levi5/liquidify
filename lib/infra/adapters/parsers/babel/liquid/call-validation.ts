@@ -62,8 +62,8 @@ export function validateLiquidCall(node: CallExpression, context?: ParsingContex
     ].includes(method)
   )
     validateArgumentCount(node, 0, 0, context)
-  if (['some', 'find'].includes(method) && node.arguments.length > 1) validateArgumentCount(node, 1, 1, context)
-  if (['includes', 'prepend', 'remove'].includes(method)) validateArgumentCount(node, 1, 1, context)
+  if (['some', 'every', 'find'].includes(method) && node.arguments.length > 1) validateArgumentCount(node, 1, 1, context)
+  if (['includes', 'startsWith', 'endsWith', 'prepend', 'remove'].includes(method)) validateArgumentCount(node, 1, 1, context)
   if (['join', 'truncate', 'truncatewords'].includes(method)) validateArgumentCount(node, 0, 1, context)
   const fail = (message: string): never => {
     throw unsupportedExpression(node, message, context)

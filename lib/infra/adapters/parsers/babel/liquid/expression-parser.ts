@@ -514,6 +514,10 @@ export class ExpressionParser {
       .with('find', () => this.rewriteFind(n, renames, context))
       .with('filter', () => Object.assign(n, identifier(this.filterCallParser.renderFilter(n, renames, context))))
       .with('some', () => this.rewriteSome(n, renames, context))
+      .with('every', () => this.rewriteEvery(n, renames, context))
+      .with('includes', () => this.rewriteIncludesValue(n, inCondition, renames, context))
+      .with('startsWith', () => this.rewriteStringBoundary(n, 'startsWith', renames, context))
+      .with('endsWith', () => this.rewriteStringBoundary(n, 'endsWith', renames, context))
       .with('split', () => this.rewriteSplit(n, inCondition, renames, context))
       .with('slice', () => this.rewriteSlice(n, inCondition, renames, context))
       .with('concat', () => this.rewriteConcat(n, inCondition, renames, context))
@@ -786,12 +790,17 @@ export class ExpressionParser {
   }
 
   private rewriteJoin(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
-    const objectCode = this.generateLiquidCode((n.callee as { object: Expression }).object, inCondition, renames, context)
+    const object = (n.callee as { object: Expression }).object
+    if (isCallExpression(object) && this.loopParser.isMapCallExpression(object)) {
+      Object.assign(n, identifier(this.loopParser.renderMapJoin(object, n, renames, context)))
+      return
+    }
+    const objectCode = this.generateLiquidCode(object, inCondition, renames, context)
     const argCode = _match(n.arguments.length > 0)
       .with(true, () =>
         hoistLogicalOperators(this.generateLiquidCode(n.arguments[0] as Expression, inCondition, renames, context), 'join', context),
       )
-      .with(false, () => '""')
+      .with(false, () => '","')
       .exec() as string
     Object.assign(n, identifier(`${objectCode} | join: ${argCode}`))
   }
@@ -949,6 +958,95 @@ export class ExpressionParser {
       `{% assign ${varName} = false %}\n{% for ${itemName} in ${objectCode} %}\n${predicateAssigns}${condition}\n{% endfor %}`,
     )
     Object.assign(n, identifier(varName))
+  }
+
+  private rewriteEvery(n: CallExpression, renames?: Record<string, string>, context?: ParsingContext): void {
+    const callback = n.arguments[0]
+    _match(!this.isValidFindPredicate(callback))
+      .with(true, () => {
+        throw unsupportedExpression(
+          n,
+          'Liquid .every() requires a synchronous inline arrow predicate with one identifier parameter and an expression or a single return statement.',
+          context,
+        )
+      })
+      .with(false, () => this.emitEveryLoop(n, callback as ArrowFunctionExpression, renames, context))
+      .exec()
+  }
+
+  private emitEveryLoop(
+    n: CallExpression,
+    callback: ArrowFunctionExpression,
+    renames?: Record<string, string>,
+    context?: ParsingContext,
+  ): void {
+    if (context === undefined) throw unsupportedExpression(n, 'Liquid .every() requires a parsing context.', context)
+    const objectCode = this.generateLiquidCode((n.callee as { object: Expression }).object, false, renames, context)
+    const parameter = (callback.params[0] as { name: string }).name
+    const itemName = context.allocateName('every_item')
+    const varName = context.allocateName('every')
+    const precedingAssigns = context.getPendingAssigns()
+    const predicateRenames = { ...renames, [parameter]: itemName }
+    const condition = renderCondition(this.findPredicateBody(callback), '', `{% assign ${varName} = false %}{% break %}`, (leaf) =>
+      this.generateLiquidCode(leaf, true, predicateRenames, context),
+    )
+    const predicateAssigns = context.getPendingAssigns()
+    if (precedingAssigns !== '') context.addPendingAssign(precedingAssigns.trimEnd())
+    context.addPendingAssign(
+      `{% assign ${varName} = true %}\n{% for ${itemName} in ${objectCode} %}\n${predicateAssigns}${condition}\n{% endfor %}`,
+    )
+    Object.assign(n, identifier(varName))
+  }
+
+  private rewriteIncludesValue(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
+    if (inCondition) return
+    if (context === undefined) throw unsupportedExpression(n, 'Liquid .includes() output requires a parsing context.', context)
+    const objectCode = this.generateLiquidCode((n.callee as { object: Expression }).object, false, renames, context)
+    const searchCode = this.generateLiquidCode(n.arguments[0] as Expression, false, renames, context)
+    const object = hoistPipedArg(objectCode, 'includes_object', context)
+    const search = hoistPipedArg(searchCode, 'includes_search', context)
+    const varName = context.allocateName('includes')
+    context.addPendingAssign(
+      `{% assign ${varName} = false %}\n{% if ${object} contains ${search} %}{% assign ${varName} = true %}{% endif %}`,
+    )
+    Object.assign(n, identifier(varName))
+  }
+
+  private rewriteStringBoundary(
+    n: CallExpression,
+    method: 'startsWith' | 'endsWith',
+    renames?: Record<string, string>,
+    context?: ParsingContext,
+  ): void {
+    if (context === undefined) throw unsupportedExpression(n, `Liquid .${method}() requires a parsing context.`, context)
+    const objectCode = this.generateLiquidCode((n.callee as { object: Expression }).object, false, renames, context)
+    const searchCode = this.generateLiquidCode(n.arguments[0] as Expression, false, renames, context)
+    const text = hoistPipedArg(objectCode, 'boundary_text', context)
+    const search = hoistPipedArg(searchCode, 'boundary_search', context)
+    const result = context.allocateName(method === 'startsWith' ? 'starts_with' : 'ends_with')
+    const searchSize = context.allocateName('boundary_search_size')
+    const textSize = context.allocateName('boundary_text_size')
+    const offset = context.allocateName('boundary_offset')
+    const slice = context.allocateName('boundary_slice')
+    const comparison = _match(method)
+      .with(
+        'startsWith',
+        () =>
+          `{% assign ${slice} = ${text} | slice: 0, ${searchSize} %}\n{% if ${slice} == ${search} %}{% assign ${result} = true %}{% endif %}`,
+      )
+      .with(method, () =>
+        [
+          `{% assign ${textSize} = ${text} | size %}`,
+          `{% if ${searchSize} <= ${textSize} %}`,
+          `{% assign ${offset} = ${textSize} | minus: ${searchSize} %}`,
+          `{% assign ${slice} = ${text} | slice: ${offset}, ${searchSize} %}`,
+          `{% if ${slice} == ${search} %}{% assign ${result} = true %}{% endif %}`,
+          '{% endif %}',
+        ].join('\n'),
+      )
+      .exec() as string
+    context.addPendingAssign(`{% assign ${result} = false %}\n{% assign ${searchSize} = ${search} | size %}\n${comparison}`)
+    Object.assign(n, identifier(result))
   }
 
   private normalizeUnary(n: Node, renames?: Record<string, string>, context?: ParsingContext): void {
