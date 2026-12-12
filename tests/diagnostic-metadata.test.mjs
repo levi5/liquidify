@@ -10,7 +10,9 @@ test('syntax and unsupported expressions expose stable codes, phases and hints',
   assert.equal(syntax.diagnostics[0].code, 'LQ_SYNTAX_ERROR')
   assert.equal(syntax.diagnostics[0].phase, 'parse')
   assert.ok(syntax.diagnostics[0].hint)
-  const result = await compile('"use snippets"; export default function Card() { return <p>{product.price.toFixed(2)}</p> }')
+  const result = await compile(
+    '"use snippets"; export default function Card() { return <p>{product.price.toFixed(product.precision)}</p> }',
+  )
   assert.equal(result.diagnostics[0].code, 'LQ_UNSUPPORTED_EXPRESSION')
   assert.equal(result.diagnostics[0].phase, 'transform')
   assert.equal(result.diagnostics[0].related[0].code, 'LQ_UNSUPPORTED_EXPRESSION')
@@ -41,4 +43,26 @@ test('plain failures and cancellation use explicit fallback codes', async () => 
   assert.equal(errorDiagnostic(new Error('unexpected')).code, 'LQ_BUILD_FAILED')
   const result = await compile('export const a = 1', { signal: AbortSignal.abort() })
   assert.equal(result.diagnostics[0].code, 'LQ_ABORTED')
+})
+
+test('unsupported TSX constructs identify the source location and an actionable alternative', async () => {
+  const cases = [
+    ['<div {...props} />', /spread attributes/, /explicitly/],
+    ['<div {...{ [key]: value }} />', /Computed keys/, /static names/],
+    ['<div {...{ ...props }} />', /Spread elements/, /explicitly/],
+    ['<div>{items.map(renderItem)}</div>', /inline arrow callback/, /inline arrow/],
+    ['<div>{product.title.padStart(5)}</div>', /padStart/, /helper/],
+  ]
+  for (const [jsx, message, hint] of cases) {
+    const source = `"use snippets";\nexport default function Card() {\n  return ${jsx}\n}`
+    const result = await compile(source, { filename: 'Card.tsx' })
+    const diagnostic = result.diagnostics[0]
+    assert.equal(diagnostic.code, 'LQ_UNSUPPORTED_EXPRESSION', jsx)
+    assert.equal(diagnostic.phase, 'transform', jsx)
+    assert.match(diagnostic.message, message, jsx)
+    assert.match(diagnostic.hint, hint, jsx)
+    assert.match(diagnostic.filePath, /Card\.tsx$/, jsx)
+    assert.equal(diagnostic.location.line, 3, jsx)
+    assert.ok(diagnostic.location.column > 1, jsx)
+  }
 })

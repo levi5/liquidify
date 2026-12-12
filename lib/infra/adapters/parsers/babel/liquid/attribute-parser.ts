@@ -39,6 +39,7 @@ import { pascalToKebab } from '@shared/string'
 import { BOOLEAN_ATTRIBUTES as booleanAttributes } from '@shared/liquid-constants'
 import { escapeAttributeTemplate, escapedOutput } from '@shared/html'
 import { renderCondition } from '@adapters/parsers/babel/liquid/condition'
+import { unsupportedExpression } from '@adapters/parsers/babel/liquid/call-validation'
 
 const COMPARISON_OPERATORS = new Set(['==', '===', '!=', '!==', '>', '<', '>=', '<='])
 
@@ -118,14 +119,18 @@ export class LiquidAttributeConverter {
     }
     if (isIdentifier(argument) || isMemberExpression(argument)) {
       const spreadName = isIdentifier(argument) ? argument.name : 'props'
-      throw new ValidationError(
+      throw unsupportedExpression(
+        attribute,
         `JSX spread attributes ({...${spreadName}}) are not supported in Liquid output. List props explicitly (e.g. <div className={props.className} id={props.id}>).`,
-        context?.currentFilePath,
+        context,
+        'List each JSX attribute explicitly instead of spreading a dynamic object.',
       )
     }
-    throw new ValidationError(
+    throw unsupportedExpression(
+      attribute,
       'JSX spread attributes are not supported in Liquid output. List props explicitly (e.g. <div className={props.className} id={props.id}>).',
-      context?.currentFilePath,
+      context,
+      'List each JSX attribute explicitly instead of spreading a dynamic object.',
     )
   }
 
@@ -133,12 +138,20 @@ export class LiquidAttributeConverter {
     return expression.properties
       .map((prop) => {
         if (isSpreadElement(prop)) {
-          throw new ValidationError(
+          throw unsupportedExpression(
+            prop,
             'Spread elements inside object expressions in JSX spread attributes are not supported.',
-            context?.currentFilePath,
+            context,
+            'List each JSX attribute explicitly instead of spreading a dynamic object.',
           )
         }
-        if (!isObjectProperty(prop)) return ''
+        if (!isObjectProperty(prop) || prop.computed || (!isIdentifier(prop.key) && !isStringLiteral(prop.key)))
+          throw unsupportedExpression(
+            prop,
+            'Computed keys and methods in JSX spread objects are not supported in Liquid output.',
+            context,
+            'Use explicit JSX attributes with static names.',
+          )
         const key = _match(true)
           .with(isIdentifier(prop.key as Node), () => pascalToKebab((prop.key as { name: string }).name))
           .with(isStringLiteral(prop.key as Node), () => (prop.key as { value: string }).value)

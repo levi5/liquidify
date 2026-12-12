@@ -43,7 +43,7 @@ import { _match, _try } from 'funcio'
 import { escapeHtml, escapedOutput, liquidJsonOutput } from '@shared/html'
 import { HelperCallParser } from '@adapters/parsers/babel/liquid/helper-call-parser'
 import { FilterCallParser } from '@adapters/parsers/babel/liquid/filter-call-parser'
-import { unsupportedExpression, validateLiquidCall } from '@adapters/parsers/babel/liquid/call-validation'
+import { sortComparator, unsupportedExpression, validateLiquidCall } from '@adapters/parsers/babel/liquid/call-validation'
 import type { ParsingContext } from '@core/entities/parsing-context'
 
 const LIQUID_FILTERS = new Set(['markdownify', 'handleize', 'downcase', 'upcase', 'strip', 'strip_html', 'money', 'money_without_currency'])
@@ -376,7 +376,7 @@ export class ExpressionParser {
     if (!inJs && isCallExpression(n) && !this.isConsoleCall(n) && !this.hasLegacyLiquidMethod(n))
       throw unsupportedExpression(
         n,
-        'Unsupported JavaScript call in Liquid output. Use a supported Liquid helper or move browser logic to a React/DOM component.',
+        `Unsupported JavaScript call "${generate(n.callee).code}" in Liquid output. Use a supported Liquid helper or move browser logic to a React/DOM component.`,
         context,
       )
   }
@@ -524,6 +524,28 @@ export class ExpressionParser {
           identifier(`${this.generateLiquidCode((n.callee as { object: Expression }).object, inCondition, renames, context)} | append: ""`),
         ),
       )
+      .with('toFixed', () => {
+        const object = (n.callee as { object: Expression }).object
+        const digits = (n.arguments[0] as { value: number } | undefined)?.value ?? 0
+        if (isNumericLiteral(object)) {
+          Object.assign(n, stringLiteral(object.value.toFixed(digits)))
+          return
+        }
+        if (!context) throw unsupportedExpression(n, 'Dynamic .toFixed() requires a parsing context.', context)
+        const value = this.generateLiquidCode(object, false, renames, context)
+        const rounded = context.allocateName('fixed_rounded')
+        const result = context.allocateName('fixed')
+        if (digits === 0) {
+          context.addPendingAssign(`{% assign ${result} = ${value} | round: 0 | append: "" %}`)
+        } else {
+          const parts = context.allocateName('fixed_parts')
+          const fraction = context.allocateName('fixed_fraction')
+          context.addPendingAssign(
+            `{% assign ${rounded} = ${value} | round: ${digits} | append: "" %}\n{% assign ${parts} = ${rounded} | split: "." %}\n{% assign ${fraction} = "" %}\n{% if ${rounded} contains "." %}{% assign ${fraction} = ${parts} | last %}{% endif %}\n{% assign ${fraction} = ${fraction} | append: "00000000000000000000" | slice: 0, ${digits} %}\n{% assign ${result} = ${parts} | first | append: "." | append: ${fraction} %}`,
+          )
+        }
+        Object.assign(n, identifier(result))
+      })
       .with('join', () => this.rewriteJoin(n, inCondition, renames, context))
       .with('toLowerCase', () => this.rewriteStringFilter(n, 'downcase', inCondition, context))
       .with('toUpperCase', () => this.rewriteStringFilter(n, 'upcase', inCondition, context))
@@ -540,7 +562,12 @@ export class ExpressionParser {
       .with('at', () => this.rewriteAt(n, renames, context))
       .with('concat', () => this.rewriteConcat(n, inCondition, renames, context))
       .with('reverse', () => this.rewriteNoArgFilter(n, 'reverse', inCondition, renames, context))
-      .with('sort', () => this.rewriteNoArgFilter(n, 'sort', inCondition, renames, context))
+      .with('sort', () => {
+        const comparator = sortComparator(n)
+        if (!comparator) return this.rewriteNoArgFilter(n, 'sort', inCondition, renames, context)
+        const object = this.generateLiquidCode((n.callee as { object: Expression }).object, inCondition, renames, context)
+        Object.assign(n, identifier(`${object} | sort: "${comparator.property}"${comparator.descending ? ' | reverse' : ''}`))
+      })
       .with('replace', () => this.rewriteReplace(n, inCondition, renames, context))
       .with('replaceAll', () => this.rewriteReplace(n, inCondition, renames, context))
       .with('substring', () => this.rewriteSubstring(n, inCondition, renames, context))
@@ -581,6 +608,25 @@ export class ExpressionParser {
 
   private rewriteSlice(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
     const objectCode = this.generateLiquidCode((n.callee as { object: Expression }).object, inCondition, renames, context)
+    if (n.arguments.some((arg) => !isNumericLiteral(arg))) {
+      if (context === undefined) throw unsupportedExpression(n, 'Dynamic or negative .slice() bounds require a parsing context.', context)
+      const size = context.allocateName('slice_size')
+      const start = context.allocateName('slice_start')
+      const end = context.allocateName('slice_end')
+      const length = context.allocateName('slice_length')
+      const bound = (name: string, arg: CallExpression['arguments'][number] | undefined, fallback: string): string => {
+        if (!arg) return `{% assign ${name} = ${fallback} %}`
+        const code = this.generateLiquidCode(arg as Expression, false, renames, context)
+        return `{% assign ${name} = ${code} %}\n{% if ${name} < 0 %}{% assign ${name} = ${size} | plus: ${name} %}{% endif %}\n{% assign ${name} = ${name} | at_least: 0 | at_most: ${size} %}`
+      }
+      const startCode = bound(start, n.arguments[0], '0')
+      const endCode = bound(end, n.arguments[1], size)
+      context.addPendingAssign(
+        `{% assign ${size} = ${objectCode} | size %}\n${startCode}\n${endCode}\n{% assign ${length} = ${end} | minus: ${start} | at_least: 0 %}`,
+      )
+      Object.assign(n, identifier(`${objectCode} | slice: ${start}, ${length}`))
+      return
+    }
     const startNode = n.arguments[0] as Expression | undefined
     const endNode = n.arguments[1] as Expression | undefined
     const start = startNode ? this.generateLiquidCode(startNode, inCondition, renames, context) : '0'
@@ -629,6 +675,28 @@ export class ExpressionParser {
   }
 
   private rewriteSubstring(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
+    if (n.arguments.some((arg) => !isNumericLiteral(arg))) {
+      if (context === undefined) throw unsupportedExpression(n, 'Dynamic .substring() requires a parsing context.', context)
+      const object = this.generateLiquidCode((n.callee as { object: Expression }).object, false, renames, context)
+      const startCode = this.generateLiquidCode(n.arguments[0] as Expression, false, renames, context)
+      if (!n.arguments[1]) {
+        const start = context.allocateName('substring_start')
+        const size = context.allocateName('substring_size')
+        context.addPendingAssign(`{% assign ${start} = ${startCode} | at_least: 0 %}\n{% assign ${size} = ${object} | size %}`)
+        Object.assign(n, identifier(`${object} | slice: ${start}, ${size}`))
+        return
+      }
+      const endCode = this.generateLiquidCode(n.arguments[1] as Expression, false, renames, context)
+      const start = context.allocateName('substring_start')
+      const end = context.allocateName('substring_end')
+      const length = context.allocateName('substring_length')
+      const result = context.allocateName('substring')
+      context.addPendingAssign(
+        `{% assign ${start} = ${startCode} | at_least: 0 %}\n{% assign ${end} = ${endCode} | at_least: 0 %}\n{% if ${start} > ${end} %}{% assign ${length} = ${start} | minus: ${end} %}{% assign ${result} = ${object} | slice: ${end}, ${length} %}{% else %}{% assign ${length} = ${end} | minus: ${start} %}{% assign ${result} = ${object} | slice: ${start}, ${length} %}{% endif %}`,
+      )
+      Object.assign(n, identifier(result))
+      return
+    }
     const bounds = n.arguments.map((arg) => (arg as { value: number }).value)
     if (bounds.some((value) => !Number.isSafeInteger(value) || value < 0))
       throw new ValidationError(
@@ -791,17 +859,16 @@ export class ExpressionParser {
     const hasSpread = n.arguments.some((a) => (a as { type?: string }).type === 'SpreadElement')
     _match(true)
       .with(!isMath, () => undefined)
-      .with(n.arguments.length !== 2 || hasSpread, () => {
-        throw new ValidationError(
-          'Math.max/min require exactly two plain arguments (e.g. Math.max(a, b)). Spread is not supported in Liquid.',
-          this.filePathOf(context),
-          this.errorLocation(n),
-        )
+      .with(n.arguments.length < 1 || hasSpread, () => {
+        throw unsupportedExpression(n, 'Math.max/min require at least one plain argument in Liquid output.', context)
       })
       .with(true, () => {
         const first = this.generateLiquidCode(n.arguments[0] as Expression, inCondition, renames, context)
-        const second = hoistPipedArg(this.generateLiquidCode(n.arguments[1] as Expression, inCondition, renames, context), 'math', context)
-        Object.assign(n, identifier(`${first} | ${filter}: ${second}`))
+        const result = n.arguments.slice(1).reduce<string>((code, argument) => {
+          const next = hoistPipedArg(this.generateLiquidCode(argument as Expression, inCondition, renames, context), 'math', context)
+          return `${code} | ${filter}: ${next}`
+        }, first)
+        Object.assign(n, identifier(result))
       })
       .exec()
   }
