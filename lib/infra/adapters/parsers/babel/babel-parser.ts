@@ -17,6 +17,7 @@ import type { JSXResult } from '@liquidify-types/liquid'
 import { ValidationError } from '@core/errors/validation-error'
 import { ErrorCollector } from '@core/errors/error-collector'
 import { normalizeLiquidBindings } from '@adapters/parsers/babel/liquid/normalize-bindings'
+import type { LiquidMappingCollector } from '@adapters/parsers/babel/liquid/source-mappings'
 
 export interface BabelLiquidParserOptions {
   astParser?: ASTParser
@@ -27,6 +28,7 @@ export interface BabelLiquidParserOptions {
   reactCompiler?: ReactComponentCompiler
   schemaExtractor?: SchemaExtractor
   scriptGenerator?: ScriptGenerator
+  liquidMappings?: LiquidMappingCollector
 }
 
 const FORBIDDEN_REACT_FILTERS = new Set([
@@ -43,6 +45,7 @@ const FORBIDDEN_REACT_FILTERS = new Set([
 const emptyJsx = (): JSXResult => ({ html: '', blocksSchema: [], scriptAssets: [] })
 
 export class BabelLiquidParser implements IParser {
+  private readonly liquidMappings?: LiquidMappingCollector
   private readonly astParser: ASTParser
   private readonly componentExtractor: ComponentExtractor
   private readonly schemaExtractor: SchemaExtractor
@@ -52,6 +55,7 @@ export class BabelLiquidParser implements IParser {
   private readonly cssExtractor: CSSImportExtractor
 
   constructor(options: BabelLiquidParserOptions) {
+    this.liquidMappings = options.liquidMappings
     const missing = (
       ['astParser', 'componentExtractor', 'schemaExtractor', 'scriptGenerator', 'jsxConverter', 'reactCompiler', 'cssExtractor'] as const
     ).filter((key) => !options[key])
@@ -75,6 +79,7 @@ export class BabelLiquidParser implements IParser {
   }
 
   public async parse(source: string, filePath?: string): Promise<ParsedComponent> {
+    this.liquidMappings?.recordSource(filePath, source)
     const collector = new ErrorCollector()
     const component = await this.parseComponent(source, filePath, collector)
     collector.throwIfErrors()

@@ -29,8 +29,9 @@ to stop the server.
   select a project TSX/JSX file to build the real project in memory with its
   imports instead. Project source is read-only in this view; edit it on disk and
   run again. The compiler-attributed Liquid output is shown when there is exactly
-  one complete direct Liquid output. Project mode does not provide source
-  mappings. Large source previews may be truncated; the build still reads the
+  one complete direct Liquid output. Project mappings are available only when
+  the source and output previews are complete and match the build snapshot.
+  Large source previews may be truncated; the build still reads the
   complete file. Generated scripts are displayed as text, never run.
 - **Check project** compiles the selected theme in memory and displays output
   counts, diagnostics, phase timings and searchable rebuild explanations.
@@ -130,6 +131,8 @@ and output produced by that event, and highlights its generated Liquid range.
 Loop body events repeat for each iteration; non-executed branches do not produce
 body events. Block events appear after their children, when the block completes.
 Snapshots and event output are bounded; the original execution is not paused.
+Shopify `schema`, `stylesheet`, and `javascript` blocks are skipped during local
+rendering; their platform-managed behavior is not simulated.
 The renderer adapter is isolated in `debug-trace.ts` because it wraps LiquidJS's
 renderer API, which can change in future versions. It must be tested when
 LiquidJS is upgraded.

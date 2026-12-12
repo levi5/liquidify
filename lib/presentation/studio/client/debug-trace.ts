@@ -41,6 +41,18 @@ export function createTraceEngine(): { engine: Liquid; events: TraceEvent[]; tru
     relativeReference: false,
     fs: { exists: async () => unavailable(), existsSync: unavailable, readFile: async () => unavailable(), readFileSync: unavailable, resolve: unavailable },
   })
+  for (const name of ['schema', 'stylesheet', 'javascript']) {
+    engine.registerTag(name, {
+      parse(_token, remaining) {
+        while (remaining.length) {
+          const token = remaining.shift()
+          if (token && 'name' in token && token.name === `end${name}`) return
+        }
+        throw new Error(`Missing end${name} tag.`)
+      },
+      render() { return '' },
+    })
+  }
   const events: TraceEvent[] = []
   let clipped = false
   const wrapped = new WeakSet<object>()

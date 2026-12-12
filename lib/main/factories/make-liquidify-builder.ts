@@ -20,10 +20,12 @@ import { resolveBuildLimits } from '@core/entities/build-limits'
 import { ProjectBuildPipeline } from '@application/services/project-build-pipeline'
 import { ProjectWatcher } from '@adapters/fs/project-watcher'
 import { discoverProjectFiles } from '@adapters/fs/discover-project-files'
+import type { LiquidMappingCollector } from '@adapters/parsers/babel/liquid/source-mappings'
 
 export interface BuilderDependencies {
   logger?: Logger
   fileSystem?: IFileSystem
+  liquidMappings?: LiquidMappingCollector
 }
 
 export function makeLiquidifyBuilder(configuration: LiquidifyConfig, dependencies: BuilderDependencies = {}): LiquidifyBuilder {
@@ -44,7 +46,7 @@ export function makeLiquidifyBuilder(configuration: LiquidifyConfig, dependencie
   const logger = new DiagnosticLogger(dependencies.logger ?? new ConsoleLogger(), diagnostics)
   const fileSystem = dependencies.fileSystem ?? new NodeFileSystem(options.output)
   const compiler = new EsbuildCompiler({ mode: options.mode, sourcemap: options.sourcemap })
-  const { parser, astParser, resolver } = makeComponentParser({ fileSystem, compiler, logger, projectRoot, react: options.react })
+  const { parser, astParser, resolver } = makeComponentParser({ fileSystem, compiler, logger, projectRoot, react: options.react, liquidMappings: dependencies.liquidMappings })
 
   const manifest = new OutputManifest(options.output, fileSystem, logger, { force: options.force })
   const generator = new LiquidFileSystemGenerator({ outputDir: options.output, force: options.force }, fileSystem, logger, manifest)

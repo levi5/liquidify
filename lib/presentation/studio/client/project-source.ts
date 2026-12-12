@@ -61,7 +61,7 @@ export function projectCompileResponse(response: StudioResponse): StudioResponse
     ...(exact ? {
       data: {
         liquid: liquids[0].content,
-        liquidMappings: [],
+        liquidMappings: liquids[0].mappings?.find((mapping) => mapping.source === selected)?.ranges ?? [],
         assets: outputs.filter((output) => !output.filename.endsWith('.liquid') && !output.truncated)
           .map((output) => ({ filename: output.filename, content: output.content })),
         diagnostics,
@@ -71,6 +71,6 @@ export function projectCompileResponse(response: StudioResponse): StudioResponse
 }
 
 export function projectCompileMessage(result: StudioResponse): string {
-  if (result.status === 'success') return 'Project built in memory from disk. Showing this file’s generated Liquid; source mappings are unavailable.'
+  if (result.status === 'success') return 'Project built in memory from disk. Showing this file’s generated Liquid and available mappings.'
   return 'Project build failed or this file has no single complete Liquid output. Review diagnostics or Theme inspector.'
 }

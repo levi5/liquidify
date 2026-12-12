@@ -267,7 +267,7 @@ export class LiquidParser implements ILiquidExpressionParser {
       )
       .with(true, () => this.expressionParser.parseExpression(expr, renames, context))
       .exec() as string
-    this.mappings?.record(expr, output)
+    this.mappings?.record(expr, output, context?.currentFilePath)
     return output
   }
 

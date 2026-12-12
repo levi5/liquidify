@@ -7,6 +7,10 @@ import { makeLiquidifyBuilder } from '@main/factories/make-liquidify-builder'
 import { SilentLogger } from '@shared/logger'
 import { relativeStudioResult } from '@adapters/studio/project-result'
 import { studioOutputMetadata } from '@adapters/studio/output-metadata'
+import { LiquidMappingCollector } from '@adapters/parsers/babel/liquid/source-mappings'
+import { preprocessLiquidDelimiters } from '@adapters/parsers/babel/preprocessing'
+import { replaceLiquidPipes } from '@adapters/parsers/babel/preprocessing/replace-liquid-pipes'
+import { sha256Hex } from '@shared/liquid-helpers'
 
 export const STUDIO_FILE_PREVIEW_LIMIT = 24000
 export const STUDIO_PREVIEW_BUDGET = 512000
@@ -16,10 +20,21 @@ export async function previewStudioProject(options: LiquidifyConfig): Promise<St
   const output = path.resolve(root, options.output)
   const overlay = new PreviewFileSystem(output)
   const reader = new NodeFileSystem(output)
-  const builder = makeLiquidifyBuilder(options, { fileSystem: overlay, logger: new SilentLogger() })
+  const mappings = new LiquidMappingCollector()
+  const builder = makeLiquidifyBuilder(options, { fileSystem: overlay, logger: new SilentLogger(), liquidMappings: mappings })
   try {
     const result = await builder.build()
     const metadata = studioOutputMetadata(overlay, root, output, result.outputFiles)
+    for (const item of metadata.outputs) {
+      if (item.truncated || item.shared || !item.filename.endsWith('.liquid')) continue
+      item.mappings = item.sources.flatMap((filename) => {
+        const absolute = path.resolve(root, filename)
+        const source = mappings.source(absolute)
+        if (!source || preprocessLiquidDelimiters(source) !== source || replaceLiquidPipes(source) !== source) return []
+        const ranges = mappings.resolve(source, item.content, absolute)
+        return ranges.length ? [{ source: filename, sourceHash: sha256Hex(source), ranges }] : []
+      })
+    }
     let remaining = STUDIO_PREVIEW_BUDGET
     const planned = overlay.changes().filter((change) => path.basename(change.filename) !== '.liquidify-manifest.json')
     const changes: StudioFileChange[] = planned.map((change, index) => {
