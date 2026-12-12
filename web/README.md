@@ -55,9 +55,11 @@ Fotos da loja em `public/store/` (copiadas do template example).```
 
 ## Comandos
 
+`web/` é um pacote do workspace pnpm da raiz, compartilhando o
+`pnpm-lock.yaml` principal. Instale as dependências uma vez na raiz:
+
 ```bash
-# --ignore-workspace: o site é independente do workspace pnpm da raiz
-pnpm --dir web install --ignore-workspace
+pnpm install             # instala raiz + web
 pnpm --dir web dev       # preview local com HMR
 pnpm --dir web build     # typecheck + build → web/dist
 pnpm --dir web preview   # serve o build localmente

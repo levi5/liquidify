@@ -9,7 +9,7 @@ export class BuildDiagnostics {
   }
 
   warn(message: string): void {
-    this.entries.push({ severity: 'warning', message })
+    this.entries.push({ severity: 'warning', message, code: 'LQ_BUILD_WARNING', phase: 'build' })
   }
 
   snapshot(): Diagnostic[] {

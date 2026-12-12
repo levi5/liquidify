@@ -3,7 +3,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createTemporaryDirectory } from '#tests/helpers/temp-directory.mjs'
 
-export const cliExecutable = path.resolve('dist/presentation/cli/index.js')
+export const cliExecutable = path.resolve('dist/cli/index.js')
 
 export function createCliProject(context) {
   const directory = createTemporaryDirectory('liquidify-cli-')

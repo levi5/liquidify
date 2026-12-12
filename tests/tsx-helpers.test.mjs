@@ -1,6 +1,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { makeParser } from '#tests/helpers.mjs'
+import { Liquid } from 'liquidjs'
+import { compile } from '#dist/compiler.js'
+import { structuredData, defaultErrors } from '#dist/index.js'
 
 describe('TSX-first helpers (no Liquid-in-strings)', () => {
   it('raw() outputs without escape', async () => {
@@ -114,5 +117,70 @@ export default function Data() {
       '/theme/src/components/snippets/DataJson.tsx',
     )
     assert.ok(component.html.includes('| json'))
+  })
+
+  it('ordinary string methods compile and render without Liquid syntax in TSX', async () => {
+    const result = await compile(
+      `'use snippets'
+export default function Title() {
+  return <h1 title={product.title.toUpperCase()}>{product.title.toUpperCase()}</h1>
+}`,
+      { filename: 'Title.tsx' },
+    )
+    assert.deepEqual(result.diagnostics, [])
+    const html = await new Liquid({ strictFilters: true }).parseAndRender(result.liquid, { product: { title: 'a & b' } })
+    assert.match(html, /title="A &amp; B"/)
+    assert.match(html, />\s*A &amp; B\s*<\/h1>/)
+  })
+
+  it('typed Shopify helpers produce structured data and explicitly trusted error HTML', async () => {
+    const parser = makeParser()
+    const component = await parser.parse(
+      `'use snippets'
+import { structuredData, defaultErrors, raw } from 'liquidify'
+export default function Product() {
+  return <>
+    <script type="application/ld+json">{structuredData(product)}</script>
+    <p>{defaultErrors(form.errors)}</p>
+    <div role="alert">{raw(defaultErrors(form.errors))}</div>
+  </>
+}`,
+      '/theme/src/components/snippets/Product.tsx',
+    )
+    assert.match(component.html, /{{ product \| structured_data }}/)
+    assert.match(component.html, /{{ form.errors \| default_errors \| escape }}/)
+    assert.match(component.html, /role="alert">{{ form.errors \| default_errors }}/)
+    const engine = new Liquid({ strictFilters: true })
+    engine.registerFilter('structured_data', (product) => JSON.stringify({ name: product.title }))
+    engine.registerFilter('default_errors', () => '<ul><li>Invalid email</li></ul>')
+    const html = await engine.parseAndRender(component.html, { product: { title: 'Example' }, form: { errors: {} } })
+    assert.match(html, /<script type="application\/ld\+json">{"name":"Example"}<\/script>/)
+    assert.match(html, /<p>&lt;ul&gt;&lt;li&gt;Invalid email&lt;\/li&gt;&lt;\/ul&gt;<\/p>/)
+    assert.match(html, /<div role="alert"><ul><li>Invalid email<\/li><\/ul><\/div>/)
+  })
+
+  it('Shopify value helpers reject missing, extra and spread arguments', async () => {
+    for (const expression of [
+      'structuredData()',
+      'structuredData(product, product)',
+      'structuredData(...product)',
+      'defaultErrors()',
+      'defaultErrors(form.errors, product)',
+      'defaultErrors(...product)',
+    ]) {
+      const result = await compile(`'use snippets'; export default function Probe() { return <p>{${expression}}</p> }`, {
+        filename: 'Probe.tsx',
+      })
+      assert.equal(result.liquid, undefined, expression)
+      assert.ok(
+        result.diagnostics.some((diagnostic) => diagnostic.code === 'LQ_UNSUPPORTED_EXPRESSION'),
+        expression,
+      )
+    }
+  })
+
+  it('Shopify-only helpers do not pretend to execute Shopify filters in JavaScript', () => {
+    assert.throws(() => structuredData({ title: 'Example' }), /requires Shopify Liquid rendering/)
+    assert.throws(() => defaultErrors({ email: 'invalid' }), /requires Shopify Liquid rendering/)
   })
 })

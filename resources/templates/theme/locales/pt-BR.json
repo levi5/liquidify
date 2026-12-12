@@ -1,5 +1,6 @@
 {
   "general": {
+    "continue_shopping": "Continuar comprando",
     "search": "Buscar",
     "close": "Fechar",
     "previous": "Anterior",
@@ -13,6 +14,14 @@
     "skip_to_content": "Pular para o conteúdo",
     "home_title": "Seu estilo. Sem limites.",
     "welcome": "Bem-vindo à nossa loja com tecnologia Liquidify"
+  },
+  "gift_card": {
+    "issued": {
+      "subtext": "Seu cartão-presente",
+      "expired": "Este cartão-presente não é mais válido",
+      "expires_on": "Válido até {{ expires_on }}",
+      "copy_code": "Copiar código"
+    }
   },
   "header": {
     "search_products": "Buscar produtos",

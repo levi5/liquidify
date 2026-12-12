@@ -42,6 +42,8 @@ import {
   type JSXIdentifier,
   type JSXOpeningElement,
   type Statement,
+  traverseFast,
+  isIdentifier,
 } from '@babel/types'
 import { LiquidAttributeConverter } from '@adapters/parsers/babel/liquid/attribute-parser'
 import { _match } from 'funcio'
@@ -163,7 +165,14 @@ export class LiquidParser implements ILiquidExpressionParser {
     inlineComponents?: Map<string, InlineComponentNode>,
     errorCollector?: ErrorCollector,
   ): JSXResult {
-    const context = new ParsingContext({ currentFilePath, componentName, mode: 'liquid', inlineComponents, errorCollector })
+    const context = new ParsingContext({
+      currentFilePath,
+      componentName,
+      mode: 'liquid',
+      inlineComponents,
+      errorCollector,
+      reservedNames: this.reservedNames(ast),
+    })
     this.importResolver.resolveImports(ast)
     const html = this.statementParser.renderBody(body, undefined, context)
     return { html, blocksSchema: context.blocksSchema, scriptAssets: Array.from(context.scriptAssets) }
@@ -184,6 +193,7 @@ export class LiquidParser implements ILiquidExpressionParser {
       mode,
       inlineComponents,
       errorCollector,
+      reservedNames: this.reservedNames(ast),
     })
 
     this.liquidAttributeConverter = new LiquidAttributeConverter(this, componentName, mode)
@@ -204,6 +214,15 @@ export class LiquidParser implements ILiquidExpressionParser {
       blocksSchema: context.blocksSchema,
       scriptAssets: Array.from(context.scriptAssets),
     }
+  }
+
+  private reservedNames(ast?: File): Set<string> {
+    const names = new Set<string>()
+    if (ast !== undefined)
+      traverseFast(ast, (node) => {
+        if (isIdentifier(node)) names.add(node.name)
+      })
+    return names
   }
 
   private jsxToHtml(

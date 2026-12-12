@@ -1,7 +1,7 @@
 'use snippets'
 
 import { imageUrl, assetUrl, escape, defaultValue } from 'liquidify'
-import { RenderSvg } from 'liquidex'
+import { RenderSvg } from 'liquidify'
 
 import { SwiperSliderArrow } from '@theme/app/components/Swiper/Arrow'
 import { SwiperCarousel } from '@theme/app/components/Swiper/Slide'

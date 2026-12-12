@@ -1,7 +1,7 @@
 'use sections'
 
 import { t } from 'liquidify'
-import { RenderSnippet, RenderSvg } from 'liquidex'
+import { RenderSnippet, RenderSvg } from 'liquidify'
 
 import { Carousel } from '@theme/app/components/Carousel'
 

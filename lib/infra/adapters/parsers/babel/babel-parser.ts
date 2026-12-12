@@ -16,6 +16,7 @@ import type { ComponentMetadataType } from '@liquidify-types/component'
 import type { JSXResult } from '@liquidify-types/liquid'
 import { ValidationError } from '@core/errors/validation-error'
 import { ErrorCollector } from '@core/errors/error-collector'
+import { normalizeLiquidBindings } from '@adapters/parsers/babel/liquid/normalize-bindings'
 
 export interface BabelLiquidParserOptions {
   astParser?: ASTParser
@@ -82,7 +83,11 @@ export class BabelLiquidParser implements IParser {
 
   private async parseComponent(source: string, filePath: string | undefined, collector: ErrorCollector): Promise<ParsedComponent> {
     const ast = this.astParser.parse(source, filePath)
-    const componentMetadata = this.componentExtractor.extract(ast, source)
+    let componentMetadata = this.componentExtractor.extract(ast, source)
+    if (componentMetadata.mode === 'liquid') {
+      normalizeLiquidBindings(ast)
+      componentMetadata = this.componentExtractor.extract(ast, source)
+    }
     this.applyFileNameFallback(componentMetadata, filePath)
     const schema = this.schemaExtractor.extract(ast, filePath)
     return _match(componentMetadata.mode === 'react')

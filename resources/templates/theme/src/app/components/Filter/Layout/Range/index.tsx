@@ -1,6 +1,6 @@
 'use snippets'
 
-import { escape } from 'liquidify'
+import { escape, t } from 'liquidify'
 
 export const FilterRangeLayout = ({ filter }: { filter: any }) => {
 	return (
@@ -11,7 +11,7 @@ export const FilterRangeLayout = ({ filter }: { filter: any }) => {
 
 			<div className='sidebar-price-fields'>
 				<label>
-					{"'filters.from' | t"}
+					{t('filters.from')}
 					<input
 						type='number'
 						name={filter.min_value.param_name}
@@ -22,7 +22,7 @@ export const FilterRangeLayout = ({ filter }: { filter: any }) => {
 					/>
 				</label>
 				<label>
-					{"'filters.to' | t"}
+					{t('filters.to')}
 					<input
 						type='number'
 						name={filter.max_value.param_name}

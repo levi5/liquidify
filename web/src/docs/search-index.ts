@@ -304,7 +304,7 @@ export function search(query: string, limit = 24): SearchResult[] {
         break;
       }
       if (exactTerm) score += 60;
-      else if (inTerms) score += 30;
+      if (!exactTerm && inTerms) score += 30;
       if (tokenIndex === 0) score += 25;
       score += Math.max(0, 18 - Math.floor(tokenIndex / 24));
     }

@@ -1,6 +1,6 @@
 'use snippets'
 
-import { RenderSnippet } from 'liquidex'
+import { RenderSnippet } from 'liquidify'
 
 import { PrimaryButton } from '@theme/app/components/Button/Primary'
 

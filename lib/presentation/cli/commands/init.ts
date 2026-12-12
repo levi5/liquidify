@@ -1,5 +1,0 @@
-export { parseInitArgs, normalizeTemplateName } from '@presentation/cli/commands/init/arguments'
-export type { InitOptions } from '@presentation/cli/commands/init/arguments'
-export { resolveTemplate } from '@presentation/cli/commands/init/template-source'
-export { copyTemplate } from '@presentation/cli/commands/init/template-copy'
-export { runInit, reportInitSuccess } from '@presentation/cli/commands/init/initialize'

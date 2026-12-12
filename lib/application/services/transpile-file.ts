@@ -1,4 +1,3 @@
-import { _match } from 'funcio'
 import type { IParser } from '@core/protocols/parser'
 import type { IGenerator } from '@core/protocols/generator'
 import type { ParsedComponent } from '@core/entities/parsed-component'
@@ -36,18 +35,14 @@ export class TranspileFileUseCase {
   }
 
   async execute(source: string, filePath?: string): Promise<TranspileStatus> {
-    return _match(source.trim() === '')
-      .with(true, () => Promise.resolve<TranspileStatus>('skipped-empty'))
-      .with(false, () => this.transpile(source, filePath))
-      .exec() as Promise<TranspileStatus>
+    if (source.trim() === '') return Promise.resolve<TranspileStatus>('skipped-empty')
+    return this.transpile(source, filePath)
   }
 
   private async transpile(source: string, filePath?: string): Promise<TranspileStatus> {
     const component = await this.parser.parse(source, filePath)
-    return _match(!component.name)
-      .with(true, () => Promise.resolve<TranspileStatus>('skipped-unnamed'))
-      .with(false, () => this.validateAndGenerate(component, filePath))
-      .exec() as Promise<TranspileStatus>
+    if (!component.name) return Promise.resolve<TranspileStatus>('skipped-unnamed')
+    return this.validateAndGenerate(component, filePath)
   }
 
   private async validateAndGenerate(component: ParsedComponent, filePath?: string): Promise<TranspileStatus> {

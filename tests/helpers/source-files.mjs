@@ -5,13 +5,14 @@ import { parse } from '@babel/parser'
 import traverse from '@babel/traverse'
 
 export const internalAlias =
-  /^(?:@(?:core|application|adapters|presentation|main|shared|liquidify-types|react-runtime|theme)\/|#(?:web|tests|dist)\/)/
+  /^(?:@(?:core|application|adapters|presentation|main|shared|liquidify-types|react-runtime|theme)\/|#(?:web|tests)\/)/
 export const assetExtension = /\.(?:css|json|svg|png|jpe?g|webp|gif|html|liquid)$/
 
 export async function projectSources() {
   return glob(
     [
       'lib/**/*.{ts,tsx}',
+      'tools/cli/**/*.ts',
       'resources/**/*.{ts,tsx,js,jsx}',
       'tests/**/*.{mjs,cjs,js,ts,tsx}',
       'web/src/**/*.{ts,tsx}',

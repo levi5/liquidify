@@ -1,4 +1,3 @@
-import { _match } from 'funcio'
 import type { Logger } from '@core/protocols/logger'
 export type { Logger } from '@core/protocols/logger'
 
@@ -10,10 +9,11 @@ export class ConsoleLogger implements Logger {
     console.warn(message)
   }
   error(message: string, cause?: unknown): void {
-    _match(cause === undefined)
-      .with(true, () => console.error(message))
-      .with(false, () => console.error(message, cause))
-      .exec()
+    if (cause === undefined) {
+      console.error(message)
+      return
+    }
+    console.error(message, cause)
   }
 }
 

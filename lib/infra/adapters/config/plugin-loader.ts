@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { transformSync } from 'esbuild'
 import type { LiquidifyPlugin } from '@core/protocols/plugin'
 import { ValidationError } from '@core/errors/validation-error'
-import { tsxStatsPlugin } from '@presentation/cli/plugins/tsx-stats'
+import { tsxStatsPlugin } from '@adapters/plugins/tsx-stats'
 
 const nodeRequire = createRequire(__filename)
 const LOCAL_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/

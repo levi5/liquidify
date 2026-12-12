@@ -1,4 +1,4 @@
-import { renderCondition } from '@adapters/parsers/babel/liquid/condition'
+import { isBooleanExpression, isComparisonExpression, renderCondition } from '@adapters/parsers/babel/liquid/condition'
 import { hoistPipedArg, hoistLogicalOperators } from '@adapters/parsers/babel/liquid/pipe-guard'
 import { ValidationError } from '@core/errors/validation-error'
 import { TemplateLiteralParser } from '@adapters/parsers/babel/liquid/template-literal-parser'
@@ -34,11 +34,16 @@ import {
   isNullLiteral,
   isLogicalExpression,
   isBooleanLiteral,
-  isBlockStatement,
+  isObjectExpression,
+  isArrayExpression,
+  isNumericLiteral,
+  type ArrayExpression,
 } from '@babel/types'
 import { _match, _try } from 'funcio'
 import { escapeHtml, escapedOutput, liquidJsonOutput } from '@shared/html'
 import { HelperCallParser } from '@adapters/parsers/babel/liquid/helper-call-parser'
+import { FilterCallParser } from '@adapters/parsers/babel/liquid/filter-call-parser'
+import { unsupportedExpression, validateLiquidCall } from '@adapters/parsers/babel/liquid/call-validation'
 import type { ParsingContext } from '@core/entities/parsing-context'
 
 const LIQUID_FILTERS = new Set(['markdownify', 'handleize', 'downcase', 'upcase', 'strip', 'strip_html', 'money', 'money_without_currency'])
@@ -99,6 +104,7 @@ export class ExpressionParser {
   )
   private readonly transpileCache = new Map<string, string>()
   private readonly helperCallParser: HelperCallParser
+  private readonly filterCallParser: FilterCallParser
 
   constructor(
     private readonly compiler: Compiler,
@@ -106,6 +112,9 @@ export class ExpressionParser {
     private readonly loopParser: LiquidLoopParser,
   ) {
     this.helperCallParser = new HelperCallParser((node, inCondition, renames, context) =>
+      this.generateLiquidCode(node as Node, inCondition, renames, context),
+    )
+    this.filterCallParser = new FilterCallParser((node, inCondition, renames, context) =>
       this.generateLiquidCode(node as Node, inCondition, renames, context),
     )
   }
@@ -162,10 +171,25 @@ export class ExpressionParser {
   }
 
   private generateNodeCode(node: Node, inCondition = false, renames?: Record<string, string>, context?: ParsingContext): string {
+    if (!inCondition && isBooleanExpression(node)) return this.stabilizedCondition(node, renames, context)
+    if (inCondition && isComparisonExpression(node)) return this.comparisonCode(node as BinaryExpression, renames, context)
+    if (inCondition && isUnaryExpression(node) && node.operator === '!' && !this.isSimpleNegation(node))
+      return this.stabilizedCondition(node, renames, context)
     return _match(inCondition && this.hasMixedOperators(node))
       .with(true, () => this.stabilizedCondition(node, renames, context))
       .with(false, () => this.transpileNode(node, inCondition, renames, context))
       .exec() as string
+  }
+
+  private comparisonCode(node: BinaryExpression, renames?: Record<string, string>, context?: ParsingContext): string {
+    const left = hoistPipedArg(this.generateLiquidCode(node.left, false, renames, context), 'comparison', context)
+    const right = hoistPipedArg(this.generateLiquidCode(node.right, false, renames, context), 'comparison', context)
+    const operator = node.operator === '===' ? '==' : node.operator === '!==' ? '!=' : node.operator
+    return `${left} ${operator} ${right}`
+  }
+
+  private isSimpleNegation(node: UnaryExpression): boolean {
+    return !isBooleanExpression(node.argument) && !isLogicalExpression(node.argument)
   }
 
   private transpileNode(node: Node, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): string {
@@ -196,7 +220,10 @@ export class ExpressionParser {
     const transpiled = _try
       .sync(() => this.compiler.transpileSync(raw, { loader: 'ts', format: 'esm', minify: false }))
       .match({
-        right: (result) => result.code.replace(/;\n$/, '').trim(),
+        right: (result) => {
+          const code = result.code.replace(/;\n$/, '').trim()
+          return code === '' ? raw : code
+        },
         left: () => raw,
       })
     if (this.transpileCache.size >= TRANSPILE_CACHE_LIMIT) {
@@ -208,14 +235,24 @@ export class ExpressionParser {
   }
 
   private normalizeNode(n: Node, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext, inJs = false): void {
+    this.guardArrayLiteral(n, inJs, context)
     this.applyRename(n, renames)
     this.foldOptional(n)
     this.stripConditionParens(n, inCondition)
-    this.normalizeCall(n, inCondition, renames, context)
+    this.normalizeCall(n, inCondition, renames, context, inJs)
     this.normalizeLogical(n, inCondition, renames, context, inJs)
     this.normalizeUnary(n, renames, context)
     this.normalizeBinary(n, renames, context)
     this.normalizeMember(n, inJs)
+  }
+
+  private guardArrayLiteral(n: Node, inJs: boolean, context?: ParsingContext): void {
+    if (inJs || !isArrayExpression(n)) return
+    throw new ValidationError(
+      'Array literals are only supported as direct output, with .join() or with .includes(). Assign the values to a variable or pass an array prop.',
+      this.filePathOf(context),
+      this.errorLocation(n as unknown as CallExpression),
+    )
   }
 
   private stripConditionParens(n: Node, inCondition: boolean): void {
@@ -329,11 +366,25 @@ export class ExpressionParser {
       .exec() as string
   }
 
-  private normalizeCall(n: Node, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
+  private normalizeCall(n: Node, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext, inJs = false): void {
+    if (inJs && isCallExpression(n) && isMemberExpression(n.callee) && isIdentifier(n.callee.property, { name: 'filter' })) return
+    if (!inJs && isCallExpression(n)) validateLiquidCall(n, context)
     _match(isCallExpression(n))
       .with(true, () => this.rewriteCall(n as CallExpression, inCondition, renames, context))
       .with(false, () => undefined)
       .exec()
+    if (!inJs && isCallExpression(n) && !this.isConsoleCall(n) && !this.hasLegacyLiquidMethod(n))
+      throw unsupportedExpression(
+        n,
+        'Unsupported JavaScript call in Liquid output. Use a supported Liquid helper or move browser logic to a React/DOM component.',
+        context,
+      )
+  }
+
+  private hasLegacyLiquidMethod(node: CallExpression): boolean {
+    if (!isMemberExpression(node.callee) || !isIdentifier(node.callee.property)) return false
+    const method = node.callee.property.name
+    return STRING_LIKE_METHODS.has(method) || ['includes', 'moneyWithoutCurrency', 'money_without_currency'].includes(method)
   }
 
   private rewriteCall(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
@@ -478,15 +529,21 @@ export class ExpressionParser {
       .with('toUpperCase', () => this.rewriteStringFilter(n, 'upcase', inCondition, context))
       .with('trim', () => this.rewriteStringFilter(n, 'strip', inCondition, context))
       .with('find', () => this.rewriteFind(n, renames, context))
+      .with('filter', () => Object.assign(n, identifier(this.filterCallParser.renderFilter(n, renames, context))))
       .with('some', () => this.rewriteSome(n, renames, context))
+      .with('every', () => this.rewriteEvery(n, renames, context))
+      .with('includes', () => this.rewriteIncludesValue(n, inCondition, renames, context))
+      .with('startsWith', () => this.rewriteStringBoundary(n, 'startsWith', renames, context))
+      .with('endsWith', () => this.rewriteStringBoundary(n, 'endsWith', renames, context))
       .with('split', () => this.rewriteSplit(n, inCondition, renames, context))
       .with('slice', () => this.rewriteSlice(n, inCondition, renames, context))
+      .with('at', () => this.rewriteAt(n, renames, context))
       .with('concat', () => this.rewriteConcat(n, inCondition, renames, context))
       .with('reverse', () => this.rewriteNoArgFilter(n, 'reverse', inCondition, renames, context))
       .with('sort', () => this.rewriteNoArgFilter(n, 'sort', inCondition, renames, context))
       .with('replace', () => this.rewriteReplace(n, inCondition, renames, context))
       .with('replaceAll', () => this.rewriteReplace(n, inCondition, renames, context))
-      .with('substring', () => this.rewriteSlice(n, inCondition, renames, context))
+      .with('substring', () => this.rewriteSubstring(n, inCondition, renames, context))
       .with('truncate', () => this.rewriteSingleArgFilter(n, 'truncate', '50', inCondition, renames, context))
       .with('truncatewords', () => this.rewriteSingleArgFilter(n, 'truncatewords', '15', inCondition, renames, context))
       .with('prepend', () => this.rewriteSingleArgFilter(n, 'prepend', '""', inCondition, renames, context))
@@ -528,11 +585,59 @@ export class ExpressionParser {
     const endNode = n.arguments[1] as Expression | undefined
     const start = startNode ? this.generateLiquidCode(startNode, inCondition, renames, context) : '0'
     _match(endNode === undefined)
-      .with(true, () => Object.assign(n, identifier(`${objectCode} | slice: ${start}`)))
+      .with(true, () => {
+        const size = hoistPipedArg(`${objectCode} | size`, 'slice_size', context)
+        Object.assign(n, identifier(`${objectCode} | slice: ${start}, ${size}`))
+      })
       .with(false, () =>
         this.rewriteSliceRange(n, objectCode, start, startNode as Expression, endNode as Expression, inCondition, renames, context),
       )
       .exec()
+  }
+
+  private rewriteAt(n: CallExpression, renames?: Record<string, string>, context?: ParsingContext): void {
+    if (context === undefined) throw unsupportedExpression(n, 'Liquid .at() requires a parsing context.', context)
+    const objectNode = (n.callee as { object: Expression }).object
+    if (isArrayExpression(objectNode)) {
+      const constant = this.constantIndex(n.arguments[0])
+      if (constant === null || !Number.isInteger(constant))
+        throw unsupportedExpression(n, 'Liquid .at() on an array literal requires a constant integer index.', context)
+      const codes = this.parseArrayItems(objectNode, renames, context)
+      const position = constant < 0 ? codes.length + constant : constant
+      const result = context.allocateName('at')
+      context.addPendingAssign(`{% assign ${result} = ${codes[position] ?? 'nil'} %}`)
+      Object.assign(n, identifier(result))
+      return
+    }
+    const objectCode = this.generateLiquidCode(objectNode, false, renames, context)
+    const indexNode = n.arguments[0] as Expression | undefined
+    const indexCode = _match(indexNode === undefined)
+      .with(true, () => '0')
+      .with(false, () => this.generateLiquidCode(indexNode as Expression, false, renames, context))
+      .exec() as string
+    const index = hoistPipedArg(indexCode, 'at_index', context)
+    const result = context.allocateName('at')
+    context.addPendingAssign(`{% assign ${result} = ${objectCode} | slice: ${index}, 1 | first %}`)
+    Object.assign(n, identifier(result))
+  }
+
+  private constantIndex(node?: CallExpression['arguments'][number]): number | null {
+    if (node === undefined) return 0
+    if (isNumericLiteral(node)) return node.value
+    if (isUnaryExpression(node) && node.operator === '-' && isNumericLiteral(node.argument)) return -node.argument.value
+    return null
+  }
+
+  private rewriteSubstring(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
+    const bounds = n.arguments.map((arg) => (arg as { value: number }).value)
+    if (bounds.some((value) => !Number.isSafeInteger(value) || value < 0))
+      throw new ValidationError(
+        'Liquid .substring() requires constant non-negative integer bounds.',
+        this.filePathOf(context),
+        this.errorLocation(n),
+      )
+    if (bounds.length === 2 && bounds[0] > bounds[1]) [n.arguments[0], n.arguments[1]] = [n.arguments[1], n.arguments[0]]
+    this.rewriteSlice(n, inCondition, renames, context)
   }
 
   private rewriteSliceRange(
@@ -615,7 +720,8 @@ export class ExpressionParser {
       )
       .with(false, () => '')
       .exec() as string
-    Object.assign(n, identifier(`${objectCode} | replace: ${from}${to}`))
+    const method = (n.callee as { property: { name: string } }).property.name
+    Object.assign(n, identifier(`${objectCode} | ${method === 'replace' ? 'replace_first' : 'replace'}: ${from}${to}`))
   }
 
   private rewriteSingleArgFilter(
@@ -685,9 +791,9 @@ export class ExpressionParser {
     const hasSpread = n.arguments.some((a) => (a as { type?: string }).type === 'SpreadElement')
     _match(true)
       .with(!isMath, () => undefined)
-      .with(n.arguments.length < 2 || hasSpread, () => {
+      .with(n.arguments.length !== 2 || hasSpread, () => {
         throw new ValidationError(
-          'Math.max/min require two plain arguments (e.g. Math.max(a, b)). Spread is not supported in Liquid.',
+          'Math.max/min require exactly two plain arguments (e.g. Math.max(a, b)). Spread is not supported in Liquid.',
           this.filePathOf(context),
           this.errorLocation(n),
         )
@@ -735,12 +841,32 @@ export class ExpressionParser {
   }
 
   private rewriteJoin(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
-    const objectCode = this.generateLiquidCode((n.callee as { object: Expression }).object, inCondition, renames, context)
+    const object = (n.callee as { object: Expression }).object
+    if (isCallExpression(object) && this.loopParser.isMapCallExpression(object)) {
+      Object.assign(n, identifier(this.loopParser.renderMapJoin(object, n, renames, context)))
+      return
+    }
+    if (isArrayExpression(object)) {
+      const codes = this.parseArrayItems(object, renames, context)
+      const separator = _match(n.arguments.length > 0)
+        .with(true, () =>
+          hoistPipedArg(this.generateLiquidCode(n.arguments[0] as Expression, inCondition, renames, context), 'join_separator', context),
+        )
+        .with(false, () => '","')
+        .exec() as string
+      const joined =
+        codes.length === 0
+          ? '""'
+          : codes.slice(1).reduce((code, part) => `${code} | append: ${separator} | append: ${part}`, codes[0] as string)
+      Object.assign(n, identifier(joined))
+      return
+    }
+    const objectCode = this.generateLiquidCode(object, inCondition, renames, context)
     const argCode = _match(n.arguments.length > 0)
       .with(true, () =>
         hoistLogicalOperators(this.generateLiquidCode(n.arguments[0] as Expression, inCondition, renames, context), 'join', context),
       )
-      .with(false, () => '""')
+      .with(false, () => '","')
       .exec() as string
     Object.assign(n, identifier(`${objectCode} | join: ${argCode}`))
   }
@@ -844,29 +970,32 @@ export class ExpressionParser {
     context: ParsingContext,
   ): void {
     const objectCode = this.generateLiquidCode((n.callee as { object: Expression }).object, false, renames, context)
-    const itemName = (callback.params[0] as { name: string }).name
+    const parameter = (callback.params[0] as { name: string }).name
+    const itemName = context.allocateName('find_item')
     const varName = context.allocateName('found')
     const precedingAssigns = context.getPendingAssigns()
-    const condition = this.generateLiquidCode(this.findPredicateBody(callback), true, renames, context)
+    const condition = renderCondition(this.findPredicateBody(callback), `{% assign ${varName} = ${itemName} %}{% break %}`, '', (leaf) =>
+      this.generateLiquidCode(leaf, true, { ...renames, [parameter]: itemName }, context),
+    )
     const predicateAssigns = context.getPendingAssigns()
     _match(precedingAssigns !== '')
       .with(true, () => context.addPendingAssign(precedingAssigns.trimEnd()))
       .with(false, () => undefined)
       .exec()
     context.addPendingAssign(
-      `{% assign ${varName} = nil %}\n{% for ${itemName} in ${objectCode} %}\n${predicateAssigns}  {% if ${condition} %}\n    {% assign ${varName} = ${itemName} %}\n    {% break %}\n  {% endif %}\n{% endfor %}`,
+      `{% assign ${varName} = nil %}\n{% for ${itemName} in ${objectCode} %}\n${predicateAssigns}${condition}\n{% endfor %}`,
     )
     Object.assign(n, identifier(varName))
   }
 
   private rewriteSome(n: CallExpression, renames?: Record<string, string>, context?: ParsingContext): void {
     const callback = n.arguments[0]
-    _match(!isArrowFunctionExpression(callback as Node) || (callback as { params: unknown[] }).params.length === 0)
+    _match(!this.isValidFindPredicate(callback))
       .with(true, () => {
-        throw new ValidationError(
-          'Liquid .some() requires an inline arrow predicate such as items.some(item => item.available).',
-          this.filePathOf(context),
-          this.errorLocation(n),
+        throw unsupportedExpression(
+          n,
+          'Liquid .some() requires a synchronous inline arrow predicate with one identifier parameter and an expression or a single return statement.',
+          context,
         )
       })
       .with(false, () => this.emitSomeLoop(n, callback as ArrowFunctionExpression, renames, context))
@@ -879,31 +1008,124 @@ export class ExpressionParser {
     renames?: Record<string, string>,
     context?: ParsingContext,
   ): void {
+    if (context === undefined) throw unsupportedExpression(n, 'Liquid .some() requires a parsing context.', context)
     const objectCode = this.generateLiquidCode((n.callee as { object: Expression }).object, false, renames, context)
-    const itemName = isIdentifier(callback.params[0]) ? (callback.params[0] as { name: string }).name : 'item'
-    const predicate = isBlockStatement(callback.body) ? this.blockPredicate(callback.body) : (callback.body as Expression)
-    const varName = context?.allocateName('some') ?? `${objectCode.replace(/[^a-zA-Z0-9_]/g, '_')}_some`
-    const condition = this.generateLiquidCode(predicate, true, renames, context)
-    _match(context === undefined)
-      .with(true, () => Object.assign(n, identifier(varName)))
-      .with(false, () => {
-        ;(context as ParsingContext).addPendingAssign(
-          `{% assign ${varName} = false %}\n{% for ${itemName} in ${objectCode} %}\n  {% if ${condition} %}\n    {% assign ${varName} = true %}\n    {% break %}\n  {% endif %}\n{% endfor %}`,
+    const parameter = (callback.params[0] as { name: string }).name
+    const itemName = context.allocateName('some_item')
+    const varName = context.allocateName('some')
+    const precedingAssigns = context.getPendingAssigns()
+    const predicateRenames = { ...renames, [parameter]: itemName }
+    const condition = renderCondition(this.findPredicateBody(callback), `{% assign ${varName} = true %}{% break %}`, '', (leaf) =>
+      this.generateLiquidCode(leaf, true, predicateRenames, context),
+    )
+    const predicateAssigns = context.getPendingAssigns()
+    if (precedingAssigns !== '') context.addPendingAssign(precedingAssigns.trimEnd())
+    context.addPendingAssign(
+      `{% assign ${varName} = false %}\n{% for ${itemName} in ${objectCode} %}\n${predicateAssigns}${condition}\n{% endfor %}`,
+    )
+    Object.assign(n, identifier(varName))
+  }
+
+  private rewriteEvery(n: CallExpression, renames?: Record<string, string>, context?: ParsingContext): void {
+    const callback = n.arguments[0]
+    _match(!this.isValidFindPredicate(callback))
+      .with(true, () => {
+        throw unsupportedExpression(
+          n,
+          'Liquid .every() requires a synchronous inline arrow predicate with one identifier parameter and an expression or a single return statement.',
+          context,
         )
-        Object.assign(n, identifier(varName))
       })
+      .with(false, () => this.emitEveryLoop(n, callback as ArrowFunctionExpression, renames, context))
       .exec()
   }
 
-  private blockPredicate(body: import('@babel/types').BlockStatement): Expression {
-    const found = body.body.find((s) => s.type === 'ReturnStatement' && (s as { argument?: Expression }).argument)
-    const arg = (found as { argument?: Expression } | undefined)?.argument
-    return _match(arg === undefined)
+  private emitEveryLoop(
+    n: CallExpression,
+    callback: ArrowFunctionExpression,
+    renames?: Record<string, string>,
+    context?: ParsingContext,
+  ): void {
+    if (context === undefined) throw unsupportedExpression(n, 'Liquid .every() requires a parsing context.', context)
+    const objectCode = this.generateLiquidCode((n.callee as { object: Expression }).object, false, renames, context)
+    const parameter = (callback.params[0] as { name: string }).name
+    const itemName = context.allocateName('every_item')
+    const varName = context.allocateName('every')
+    const precedingAssigns = context.getPendingAssigns()
+    const predicateRenames = { ...renames, [parameter]: itemName }
+    const condition = renderCondition(this.findPredicateBody(callback), '', `{% assign ${varName} = false %}{% break %}`, (leaf) =>
+      this.generateLiquidCode(leaf, true, predicateRenames, context),
+    )
+    const predicateAssigns = context.getPendingAssigns()
+    if (precedingAssigns !== '') context.addPendingAssign(precedingAssigns.trimEnd())
+    context.addPendingAssign(
+      `{% assign ${varName} = true %}\n{% for ${itemName} in ${objectCode} %}\n${predicateAssigns}${condition}\n{% endfor %}`,
+    )
+    Object.assign(n, identifier(varName))
+  }
+
+  private rewriteIncludesValue(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
+    const objectNode = (n.callee as { object: Expression }).object
+    if (inCondition && !isArrayExpression(objectNode)) return
+    if (context === undefined) throw unsupportedExpression(n, 'Liquid .includes() output requires a parsing context.', context)
+    const searchCode = this.generateLiquidCode(n.arguments[0] as Expression, false, renames, context)
+    const search = hoistPipedArg(searchCode, 'includes_search', context)
+    const varName = context.allocateName('includes')
+    const condition = _match(isArrayExpression(objectNode))
       .with(true, () => {
-        throw new ValidationError('Liquid .some() block body must have a single return with a condition.')
+        const items = this.parseArrayItems(objectNode as ArrayExpression, renames, context)
+        return items.map((item) => `${search} == ${item}`).join(' or ')
       })
-      .with(false, () => arg as Expression)
-      .exec() as Expression
+      .with(false, () => {
+        const objectCode = this.generateLiquidCode(objectNode, false, renames, context)
+        const object = hoistPipedArg(objectCode, 'includes_object', context)
+        return `${object} contains ${search}`
+      })
+      .exec() as string
+    context.addPendingAssign(
+      _match(condition === '')
+        .with(true, () => `{% assign ${varName} = false %}`)
+        .with(false, () => `{% assign ${varName} = false %}\n{% if ${condition} %}{% assign ${varName} = true %}{% endif %}`)
+        .exec() as string,
+    )
+    Object.assign(n, identifier(varName))
+  }
+
+  private rewriteStringBoundary(
+    n: CallExpression,
+    method: 'startsWith' | 'endsWith',
+    renames?: Record<string, string>,
+    context?: ParsingContext,
+  ): void {
+    if (context === undefined) throw unsupportedExpression(n, `Liquid .${method}() requires a parsing context.`, context)
+    const objectCode = this.generateLiquidCode((n.callee as { object: Expression }).object, false, renames, context)
+    const searchCode = this.generateLiquidCode(n.arguments[0] as Expression, false, renames, context)
+    const text = hoistPipedArg(objectCode, 'boundary_text', context)
+    const search = hoistPipedArg(searchCode, 'boundary_search', context)
+    const result = context.allocateName(method === 'startsWith' ? 'starts_with' : 'ends_with')
+    const searchSize = context.allocateName('boundary_search_size')
+    const textSize = context.allocateName('boundary_text_size')
+    const offset = context.allocateName('boundary_offset')
+    const slice = context.allocateName('boundary_slice')
+    const comparison = _match(method)
+      .with(
+        'startsWith',
+        () =>
+          `{% assign ${slice} = ${text} | slice: 0, ${searchSize} %}\n{% if ${slice} == ${search} %}{% assign ${result} = true %}{% endif %}`,
+      )
+      .with(method, () =>
+        [
+          `{% assign ${textSize} = ${text} | size %}`,
+          `{% if ${searchSize} <= ${textSize} %}`,
+          `{% assign ${offset} = ${textSize} | minus: ${searchSize} %}`,
+          `{% assign ${slice} = ${text} | slice: ${offset}, ${searchSize} %}`,
+          `{% if ${slice} == ${search} %}{% assign ${result} = true %}{% endif %}`,
+          '{% endif %}',
+        ].join('\n'),
+      )
+      .exec() as string
+    context.addPendingAssign(`{% assign ${result} = false %}\n{% assign ${searchSize} = ${search} | size %}\n${comparison}`)
+    Object.assign(n, identifier(result))
   }
 
   private normalizeUnary(n: Node, renames?: Record<string, string>, context?: ParsingContext): void {
@@ -1214,11 +1436,20 @@ export class ExpressionParser {
         return `${this.getPendingAssigns(context)}${this.renderOutput(lit, context)}`
       })
       .with(isStringLiteral(expr), () => this.parseStringLiteral(expr as { value: string }, context))
+      .with(isTemplateLiteral(expr) && (expr as TemplateLiteral).expressions.length === 0, () =>
+        this.parseConstantTemplate(expr as TemplateLiteral, context),
+      )
+      .with(isObjectExpression(expr), () => {
+        throw new ValidationError(
+          'Object literals cannot be rendered as Liquid output. Render individual properties or use a Liquid helper.',
+          this.filePathOf(context),
+          this.errorLocation(expr as unknown as CallExpression),
+        )
+      })
+      .with(isArrayExpression(expr), () => this.parseArrayLiteral(expr as ArrayExpression, renames, context))
       .with(this.loopParser.isMapCallExpression(expr), () => this.loopParser.transformMap(expr as CallExpression, renames, context))
       .with(this.isConsoleCall(expr), () => `<script>${this.generateLiquidCode(expr, false, renames, context)}</script>`)
-      .with(isUnaryExpression(expr) && (expr as UnaryExpression).operator === '!', () =>
-        this.renderNegation(expr as UnaryExpression, renames, context),
-      )
+      .with(isBooleanExpression(expr), () => this.renderBooleanOutput(expr, renames, context))
       .with(isLogicalExpression(expr) && (expr as LogicalExpression).operator === '??', () =>
         this.parseNilCoalescing(expr as LogicalExpression, renames, context),
       )
@@ -1234,18 +1465,49 @@ export class ExpressionParser {
     )
   }
 
-  private renderNegation(expr: UnaryExpression, renames?: Record<string, string>, context?: ParsingContext): string {
-    const argCode = this.generateLiquidCode(expr.argument as Expression, false, renames, context)
-    return `{% if ${argCode} == nil or ${argCode} == false or ${argCode} == 0 or ${argCode} == "" %}true{% else %}false{% endif %}`
+  private renderBooleanOutput(expr: Expression, renames?: Record<string, string>, context?: ParsingContext): string {
+    const markup = renderCondition(expr, 'true', 'false', (node) => this.generateLiquidCode(node, true, renames, context))
+    return `${this.getPendingAssigns(context)}${markup}`
   }
 
   private parseStringLiteral(expr: { value: string }, context?: ParsingContext): string {
     return _match(true)
       .with(expr.value.includes('{{') || expr.value.includes('{%'), () => expr.value)
-      .with(expr.value.includes('|'), () => `{{ ${expr.value.trim()} }}`)
       .with(this.outputContextOf(context) === 'raw', () => expr.value)
       .with(true, () => escapeHtml(expr.value))
       .exec() as string
+  }
+
+  private parseConstantTemplate(expr: TemplateLiteral, context?: ParsingContext): string {
+    const quasi = expr.quasis[0].value
+    return this.parseStringLiteral({ value: quasi.cooked ?? quasi.raw }, context)
+  }
+
+  private parseArrayLiteral(expr: ArrayExpression, renames?: Record<string, string>, context?: ParsingContext): string {
+    const codes = this.parseArrayItems(expr, renames, context)
+    if (codes.length === 0) return ''
+    const joined = codes.slice(1).reduce((code, part) => `${code} | append: ${part}`, codes[0] as string)
+    return `${this.getPendingAssigns(context)}${this.renderOutput(joined, context)}`
+  }
+
+  private parseArrayItems(expr: ArrayExpression, renames?: Record<string, string>, context?: ParsingContext): string[] {
+    const elements = expr.elements
+    const values = elements.filter((element): element is Expression => element !== null && element.type !== 'SpreadElement')
+    if (values.length !== elements.length)
+      throw new ValidationError(
+        'Array literals with holes or spread elements cannot be rendered as Liquid output.',
+        this.filePathOf(context),
+        this.errorLocation(expr as unknown as CallExpression),
+      )
+    return values.map((element) => {
+      if (isObjectExpression(element) || isArrayExpression(element))
+        throw new ValidationError(
+          'Nested object or array literals cannot be rendered as Liquid output.',
+          this.filePathOf(context),
+          this.errorLocation(element as unknown as CallExpression),
+        )
+      return hoistPipedArg(this.generateLiquidCode(element, false, renames, context), 'array_item', context)
+    })
   }
 
   private parseNilCoalescing(expr: LogicalExpression, renames?: Record<string, string>, context?: ParsingContext): string {

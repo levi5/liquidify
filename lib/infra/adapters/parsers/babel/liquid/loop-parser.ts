@@ -1,4 +1,3 @@
-import generate from '@babel/generator'
 import type { LiquidVariableParser } from '@adapters/parsers/babel/liquid/variable-parser'
 import {
   type Expression,
@@ -23,14 +22,13 @@ import {
   type OptionalCallExpression,
   isVariableDeclaration,
   isIfStatement,
-  isConditionalExpression,
-  isLogicalExpression,
+  isJSXElement,
+  isJSXFragment,
 } from '@babel/types'
 import { _match } from 'funcio'
 import { ValidationError } from '@core/errors/validation-error'
-import type { ParsingContext } from '@core/entities/parsing-context'
-
-const cleanCode = (code: string): string => code.replace(/\?\.\s*/g, '.')
+import { ParsingContext } from '@core/entities/parsing-context'
+import { hoistLogicalOperators } from '@adapters/parsers/babel/liquid/pipe-guard'
 
 export class LiquidLoopParser {
   public renderBody?: (body: unknown, renames?: Record<string, string>, context?: ParsingContext) => string
@@ -50,7 +48,6 @@ export class LiquidLoopParser {
   private isMapOrFilter(expr: CallExpression | OptionalCallExpression): boolean {
     return _match(this.methodName(expr.callee))
       .with('map', () => true)
-      .with('filter', () => true)
       .with(this.methodName(expr.callee), () => false)
       .exec() as boolean
   }
@@ -72,16 +69,48 @@ export class LiquidLoopParser {
   public transformMap(expr: CallExpression | OptionalCallExpression, renames?: Record<string, string>, context?: ParsingContext): string {
     return _match(this.methodName(expr.callee))
       .with('map', () => this.renderMap(expr, expr.callee as MemberExpression, renames, context))
-      .with('filter', () => this.renderFilter(expr, expr.callee as MemberExpression, renames, context))
       .with(this.methodName(expr.callee), () => '')
       .exec() as string
   }
 
-  private arrayCodeOf(node: unknown): string {
-    return _match(node === null || node === undefined)
-      .with(true, () => '')
-      .with(false, () => cleanCode(generate(node as Node).code))
-      .exec() as string
+  public renderMapJoin(expr: CallExpression, join: CallExpression, renames?: Record<string, string>, context?: ParsingContext): string {
+    const callee = expr.callee as MemberExpression
+    const callback = expr.arguments[0]
+    if (context === undefined) throw new ValidationError('Liquid .map().join() requires a parsing context.')
+    const location = expr.loc?.start ? { line: expr.loc.start.line, column: expr.loc.start.column + 1 } : undefined
+    const fail = (message: string): never => {
+      throw new ValidationError(message, context.currentFilePath, location, { code: 'LQ_UNSUPPORTED_EXPRESSION', phase: 'transform' })
+    }
+    if (!isArrowFunctionExpression(callback) || callback.params.length === 0 || !isIdentifier(callback.params[0]))
+      fail('Liquid .map().join() requires an inline arrow callback such as items.map(item => item.title).join(", ").')
+    const fn = callback as ArrowFunctionExpression
+    const itemName = this.paramNameOf(fn.params, 0, 'item')
+    const localRenames = { ...renames, ...this.indexRenames(fn) }
+    const slice = this.sliceSuffix(callee, renames, context)
+    const arrayTarget = this.extractArrayTarget(callee)
+    const arrayCode = this.liquidVariableParser.generateLiquidCode(arrayTarget as Node, false, renames, context)
+    if (arrayCode === '') fail('Liquid .map().join() requires an array target such as items.map(...).join(...).')
+    const returnNode = this.extractReturnNode(fn)
+    if (returnNode === null) fail('Liquid .map().join() requires a callback that returns a value.')
+    if (isJSXElement(returnNode) || isJSXFragment(returnNode))
+      fail('Liquid .map().join() requires a scalar callback value. Render JSX with .map() directly instead of joining elements.')
+    const separatorNode = join.arguments[0]
+    const rawSeparatorCode = separatorNode
+      ? this.liquidVariableParser.generateLiquidCode(separatorNode as Node, false, renames, context)
+      : '","'
+    const separatorCode = hoistLogicalOperators(rawSeparatorCode, 'map_join_separator_value', context)
+    const result = context.allocateName('map_join')
+    const part = context.allocateName('map_join_item')
+    const separator = context.allocateName('map_join_separator')
+    const iterationContext = ParsingContext.derive(context, { pendingAssigns: new Set(), processedNodes: new Set() })
+    const rawValueCode = this.liquidVariableParser.generateLiquidCode(returnNode as Node, false, localRenames, iterationContext)
+    const valueCode = hoistLogicalOperators(rawValueCode, 'map_join_value', iterationContext)
+    const valueAssigns = iterationContext.getPendingAssigns()
+    const assignments = this.mapAssignments(fn, iterationContext)
+    context.addPendingAssign(
+      `{% assign ${result} = "" %}\n{% assign ${separator} = ${separatorCode} %}\n{% for ${itemName} in ${arrayCode}${slice} %}\n${assignments}${valueAssigns}{% assign ${part} = ${valueCode} %}\n{% if forloop.first %}{% assign ${result} = ${part} %}{% else %}{% assign ${result} = ${result} | append: ${separator} | append: ${part} %}{% endif %}\n{% endfor %}`,
+    )
+    return result
   }
 
   private paramNameOf(params: ArrowFunctionExpression['params'], index: number, fallback: string): string {
@@ -115,10 +144,11 @@ export class LiquidLoopParser {
   ): string {
     const itemName = this.paramNameOf(callback.params, 0, 'item')
     const localRenames = { ...renames, ...this.indexRenames(callback) }
-    const filterCondition = this.filterCondition(callee, itemName, renames, context)
     const slice = this.sliceSuffix(callee, renames, context)
-    const arrayTarget = this.mapArrayTarget(callee)
-    const arrayCode = this.arrayCodeOf(arrayTarget)
+    const arrayTarget = this.extractArrayTarget(callee)
+    const arrayCode = this.liquidVariableParser.generateLiquidCode(arrayTarget as Node, false, renames, context)
+    const pending = context?.getPendingAssigns() ?? ''
+    if (arrayCode === '' && context?.errorCollector?.hasErrors) return ''
     return _match(arrayCode === '')
       .with(true, () => {
         throw new ValidationError('Liquid .map() requires an array target (e.g. items.map(...)).')
@@ -126,36 +156,9 @@ export class LiquidLoopParser {
       .with(false, () => {
         const assignments = this.mapAssignments(callback, context)
         const body = this.mapBody(callback, localRenames, context)
-        const guarded = _match(filterCondition === '')
-          .with(true, () => body)
-          .with(false, () => `{% if ${filterCondition} %}${body}{% endif %}`)
-          .exec() as string
-        return `{% for ${itemName} in ${arrayCode}${slice} %}${assignments}${guarded}{% endfor %}`
+        return `${pending}{% for ${itemName} in ${arrayCode}${slice} %}${assignments}${body}{% endfor %}`
       })
       .exec() as string
-  }
-
-  private filterCondition(callee: MemberExpression, itemName: string, renames?: Record<string, string>, context?: ParsingContext): string {
-    const filterInfo = this.extractFilterChain(callee)
-    return _match(filterInfo === null)
-      .with(true, () => '')
-      .with(false, () =>
-        this.liquidVariableParser.generateLiquidCode(
-          (filterInfo as { body: Node }).body,
-          true,
-          { ...renames, [(filterInfo as { param: string }).param]: itemName },
-          context,
-        ),
-      )
-      .exec() as string
-  }
-
-  private mapArrayTarget(callee: MemberExpression): unknown {
-    const filterInfo = this.extractFilterChain(callee)
-    return _match(filterInfo === null)
-      .with(true, () => this.extractArrayTarget(callee))
-      .with(false, () => (filterInfo as { array: unknown }).array)
-      .exec()
   }
 
   private mapBody(callback: ArrowFunctionExpression, localRenames: Record<string, string>, context?: ParsingContext): string {
@@ -182,52 +185,6 @@ export class LiquidLoopParser {
       isIdentifier((callee as { property?: unknown }).property as Node) &&
       ((callee as { property: { name: string } }).property as { name: string }).name === 'slice'
     )
-  }
-
-  private extractFilterChain(callee: MemberExpression): { array: unknown; param: string; body: unknown } | null {
-    const target = this.extractArrayTarget(callee)
-    return _match(isCallExpression(target as Node) || isOptionalCallExpression(target as Node))
-      .with(true, () => this.matchFilterCall(target))
-      .with(false, () => null)
-      .exec() as { array: unknown; param: string; body: unknown } | null
-  }
-
-  private matchFilterCall(target: unknown): { array: unknown; param: string; body: unknown } | null {
-    const innerCallee = (target as { callee: unknown }).callee
-    return _match(this.isFilterCallee(innerCallee))
-      .with(true, () => this.filterCallback((target as { arguments: unknown[] }).arguments[0], innerCallee))
-      .with(false, () => null)
-      .exec() as { array: unknown; param: string; body: unknown } | null
-  }
-
-  private isFilterCallee(innerCallee: unknown): boolean {
-    return (
-      (isMemberExpression(innerCallee as Node) || isOptionalMemberExpression(innerCallee as Node)) &&
-      isIdentifier((innerCallee as { property?: unknown }).property as Node) &&
-      ((innerCallee as { property: { name: string } }).property as { name: string }).name === 'filter'
-    )
-  }
-
-  private filterCallback(filterCallback: unknown, innerCallee: unknown): { array: unknown; param: string; body: unknown } | null {
-    return _match(isArrowFunctionExpression(filterCallback as Node) && (filterCallback as { params: unknown[] }).params.length > 0)
-      .with(true, () => this.filterClosure(filterCallback as ArrowFunctionExpression, innerCallee))
-      .with(false, () => null)
-      .exec() as { array: unknown; param: string; body: unknown } | null
-  }
-
-  private filterClosure(
-    filterCallback: ArrowFunctionExpression,
-    innerCallee: unknown,
-  ): { array: unknown; param: string; body: unknown } | null {
-    const param = filterCallback.params[0]
-    return _match(!isIdentifier(param))
-      .with(true, () => null)
-      .with(false, () => ({
-        array: (innerCallee as { object: unknown }).object,
-        param: (param as { name: string }).name,
-        body: filterCallback.body,
-      }))
-      .exec() as { array: unknown; param: string; body: unknown } | null
   }
 
   private indexRenames(callback: ArrowFunctionExpression): Record<string, string> {
@@ -350,88 +307,6 @@ export class LiquidLoopParser {
   private destructureLine(param: LVal, itemName: string, context?: ParsingContext): string {
     const fakeDeclarator = variableDeclarator(param, identifier(itemName))
     return `${this.liquidVariableParser.parseVariableDeclaration(fakeDeclarator, undefined, context).join('\n')}\n`
-  }
-
-  private renderFilter(
-    expr: CallExpression | OptionalCallExpression,
-    callee: MemberExpression,
-    renames?: Record<string, string>,
-    context?: ParsingContext,
-  ): string {
-    const callback = expr.arguments[0]
-    const arrayName = this.arrayCodeOf((callee as { object: unknown }).object)
-    if (!arrayName) throw new ValidationError('Liquid .filter() requires an array target.')
-    if (!isArrowFunctionExpression(callback as Node) || (callback as { params: unknown[] }).params.length === 0) {
-      throw new ValidationError('Liquid .filter() requires an inline arrow predicate.')
-    }
-    return this.renderValidFilter(callback as ArrowFunctionExpression, arrayName, renames, context)
-  }
-
-  private renderValidFilter(
-    callback: ArrowFunctionExpression,
-    arrayName: string,
-    renames?: Record<string, string>,
-    context?: ParsingContext,
-  ): string {
-    const body = callback.body
-    const itemName = isIdentifier(callback.params[0]) ? (callback.params[0] as { name: string }).name : 'item'
-    return _match(true)
-      .with(isBlockStatement(body), () => this.renderFilterBlock(arrayName, itemName, body as BlockStatement, renames, context))
-      .with(isConditionalExpression(body) || isLogicalExpression(body), () => {
-        const cond = this.liquidVariableParser.generateLiquidCode(body as Node, true, { ...renames, [itemName]: itemName }, context)
-        return `{% for ${itemName} in ${arrayName} %}{% if ${cond} %}{{ ${itemName} }}{% endif %}{% endfor %}`
-      })
-      .with(true, () => this.renderFilterCondition(arrayName, itemName, body, renames, context))
-      .exec() as string
-  }
-
-  private renderFilterCondition(
-    arrayName: string,
-    itemName: string,
-    body: ArrowFunctionExpression['body'],
-    renames?: Record<string, string>,
-    context?: ParsingContext,
-  ): string {
-    const condition = this.liquidVariableParser.generateLiquidCode(body as Node, true, renames, context)
-    return `{% for ${itemName} in ${arrayName} %}{% if ${condition} %}{{ ${itemName} }}{% endif %}{% endfor %}`
-  }
-
-  private renderFilterBlock(
-    arrayName: string,
-    itemName: string,
-    body: BlockStatement,
-    renames?: Record<string, string>,
-    context?: ParsingContext,
-  ): string {
-    const assignments = (body.body ?? [])
-      .map((stmt) => this.filterBlockLine(stmt, itemName, renames, context))
-      .filter(Boolean)
-      .join('\n')
-    return `{% for ${itemName} in ${arrayName} %}${assignments}{% endfor %}`
-  }
-
-  private filterBlockLine(
-    stmt: BlockStatement['body'][number],
-    itemName: string,
-    renames?: Record<string, string>,
-    context?: ParsingContext,
-  ): string {
-    if (isVariableDeclaration(stmt)) {
-      return (stmt as VariableDeclaration).declarations
-        .map((decl) => this.liquidVariableParser.parseVariableDeclaration(decl, renames, context).join('\n'))
-        .join('\n')
-    }
-    if (isIfStatement(stmt)) {
-      return this.liquidVariableParser
-        .parseIfStatement(stmt, (node, ctx) => this.jsxToHtml(node, renames, ctx), renames, context)
-        .join('\n')
-    }
-    if (isReturnStatement(stmt)) {
-      const arg = (stmt as ReturnStatement).argument as Node | null | undefined
-      return arg ? this.jsxToHtml(arg, renames, context) : ''
-    }
-    void itemName
-    return ''
   }
 
   private extractReturnNode(fn: ArrowFunctionExpression): Node | null {

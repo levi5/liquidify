@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="studio-token" content="__STUDIO_TOKEN__">
+  <title>Liquidify Studio</title>
+  <link rel="icon" href="/logo.png" type="image/png">
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/studio.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to workspace</a>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Liquidify Studio home"><img class="brand-logo" src="/logo.png" alt="" width="36" height="40"> liquidify<span class="brand-dot">.</span></a>
+    <p class="eyebrow muted">WORKSPACE</p>
+    <nav id="operations" aria-label="Compiler operations"></nav>
+    <div class="history-heading"><h2>Run history</h2><button id="clear-history" class="text-button">Clear</button></div>
+    <p id="history-empty" class="section-note">Your runs appear here.<br>Stored in this session only.</p>
+    <div id="run-history" aria-label="Run history"></div>
+    <div class="sidebar-note"><span class="live-dot"></span> Local session<p>Your project stays on this machine.<br>No plugins. No file writes.</p></div>
+    <span class="version">TSX → LIQUID / STUDIO 02</span>
+  </aside>
+  <main id="workspace">
+    <header class="topbar">
+      <span>Workspace <span class="slash">/</span> <strong id="project-name">Connecting…</strong></span>
+      <div class="topbar-tools"><button id="open-commands" class="secondary compact"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 5 3 3-3 3"/><path d="M9 11h3"/></svg>Commands <kbd>⌘ / Ctrl K</kbd></button><span class="safe-badge">READ ONLY</span></div>
+    </header>
+    <section class="intro">
+      <p class="eyebrow">COMPILER WORKBENCH</p>
+      <h1 id="operation-title">Theme inspector</h1>
+      <p id="operation-description">Inspect what your code becomes, before it reaches your theme.</p>
+    </section>
+    <div class="project-strip"><span><span class="muted">SOURCE</span> <code id="components-path">—</code></span><span><span class="muted">OUTPUT</span> <code id="output-path">—</code></span><span>Plugins disabled</span></div>
+    <div class="action-bar"><p id="status" role="status" aria-live="polite">Ready when you are.</p><div><button id="cancel" class="secondary" disabled><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 4 8 8"/><path d="m12 4-8 8"/></svg>Cancel</button><button id="execute" class="primary"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 3.5v9l7-4.5-7-4.5Z"/></svg>Run operation</button></div></div>
+    <section id="diagnostics" aria-label="Diagnostics"></section>
+    <div class="workbench">
+    <section id="source-panel" class="panel editor-panel" aria-labelledby="source-title">
+      <div class="panel-heading"><h2 id="source-title">Source <span class="file-label">StudioPreview.tsx</span></h2><label class="sr-only" for="example">Load example</label><select id="example"><option value="">Load example…</option><option value="badge">Product badge</option><option value="price">Price and availability</option><option value="list">Collection loop</option></select></div>
+      <label class="sr-only" for="source">Standalone TSX source</label>
+      <div class="source-editor">
+        <pre id="line-numbers" aria-hidden="true">1</pre>
+        <div class="editor-surface">
+          <pre id="source-highlight" class="source-highlight" aria-hidden="true"></pre>
+          <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+        </div>
+      </div>
+      <div class="editor-footer"><span id="cursor-position" class="file-label">Ln 1, Col 1</span><span id="draft-state" class="file-label">Draft saved locally</span></div>
+    </section>
+    <section id="project-options" class="panel project-options" hidden aria-label="Preview options">
+      <h2>Project scope</h2>
+      <p id="project-note">The actual project is compiled in an isolated worker. Output changes remain in memory.</p>
+      <label id="force-option" class="check-label"><input id="force" type="checkbox"> Simulate replacing unmanaged output files</label>
+      <p class="editor-note">Off by default. This only previews replacements — it never applies them.</p>
+    </section>
+    <section class="panel result-panel" aria-labelledby="result-title">
+      <div class="panel-heading result-heading"><div><h2 id="result-title">Output</h2><span id="result-state" class="file-label">AWAITING INPUT</span></div><div class="result-tools"><button id="copy-output" class="secondary compact" disabled><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="8" height="8" rx="1.5"/><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/></svg>Copy Liquid</button><button id="download-liquid" class="secondary compact" disabled><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8"/><path d="m5 7 3 3 3-3"/><path d="M3 11.5v1A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5v-1"/></svg>Download .liquid</button><button id="export-report" class="secondary compact" disabled><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10V2"/><path d="m5 5 3-3 3 3"/><path d="M3 11.5v1A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5v-1"/></svg>Export JSON</button></div></div>
+      <div class="output-toolbar"><label class="sr-only" for="find-output">Find in output</label><input id="find-output" type="search" placeholder="Find in generated Liquid…" disabled><span id="output-metrics" class="file-label">LIQUID</span></div>
+      <div id="empty-result" class="empty-state"><span class="empty-symbol" aria-hidden="true"><svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m13 5-2 14"/></svg></span><h3>From source to storefront.</h3><p>Compile a snippet to inspect its Liquid.<br>Or check your theme for diagnostics and output changes.</p><kbd>Ctrl / ⌘ Enter</kbd></div>
+      <pre id="code-output" class="code-output" tabindex="0" aria-label="Generated output" hidden></pre>
+      <div id="project-result" class="project-result" hidden></div>
+      <div id="asset-output" class="asset-output"></div>
+    </section>
+    </div>
+    <section id="run-comparison" class="panel" hidden aria-label="Run comparison"></section>
+    <footer><span><span class="live-dot"></span> Local compiler connected</span><span>Strict CSP · Plugins disabled · No file writes</span></footer>
+  </main>
+  <dialog id="command-dialog" aria-labelledby="command-title">
+    <div class="command-heading"><h2 id="command-title">Command palette</h2><button id="close-commands" class="text-button" aria-label="Close command palette">Esc</button></div>
+    <label class="sr-only" for="command-search">Search commands</label><input id="command-search" type="search" placeholder="What do you want to do?" autocomplete="off">
+    <div id="command-list"></div><p class="section-note">↑ ↓ to navigate · Enter to run · Esc to close</p>
+  </dialog>
+</body>
+</html>

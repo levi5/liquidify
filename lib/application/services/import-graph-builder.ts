@@ -1,4 +1,4 @@
-import { _match, _try } from 'funcio'
+import { _try } from 'funcio'
 import {
   traverseFast,
   isStringLiteral,
@@ -45,10 +45,7 @@ export class ImportGraphBuilder {
   }
 
   private visit(file: string, graph: ImportGraph, dependencies: Set<string>): void {
-    _match(graph.edges.has(file))
-      .with(true, () => undefined)
-      .with(false, () => this.collect(file, graph, dependencies))
-      .exec()
+    if (!graph.edges.has(file)) this.collect(file, graph, dependencies)
   }
 
   private collect(file: string, graph: ImportGraph, dependencies: Set<string>): void {
@@ -62,10 +59,11 @@ export class ImportGraphBuilder {
     dependencies.add(file)
     this.dependencyDepth++
     try {
-      _match(this.fs.existsSync(file))
-        .with(true, () => this.collectExisting(file, graph, dependencies, imports))
-        .with(false, () => graph.sources.set(file, MISSING_SOURCE))
-        .exec()
+      if (this.fs.existsSync(file)) {
+        this.collectExisting(file, graph, dependencies, imports)
+      } else {
+        graph.sources.set(file, MISSING_SOURCE)
+      }
     } finally {
       this.dependencyDepth--
     }
@@ -84,17 +82,15 @@ export class ImportGraphBuilder {
         imports.add(config)
         this.visit(config, graph, dependencies)
       })
-    _match(/\.s?css$/.test(file))
-      .with(true, () => this.collectCssImports(file, source, graph, dependencies, imports))
-      .with(false, () => this.collectJsImports(file, source, graph, dependencies, imports))
-      .exec()
+    if (/\.s?css$/.test(file)) {
+      this.collectCssImports(file, source, graph, dependencies, imports)
+    } else {
+      this.collectJsImports(file, source, graph, dependencies, imports)
+    }
   }
 
   private collectJsImports(file: string, source: string, graph: ImportGraph, dependencies: Set<string>, imports: Set<string>): void {
-    _match(/\.[jt]sx?$/.test(file))
-      .with(true, () => this.collectAstImports(file, source, graph, dependencies, imports))
-      .with(false, () => undefined)
-      .exec()
+    if (/\.[jt]sx?$/.test(file)) this.collectAstImports(file, source, graph, dependencies, imports)
   }
 
   private collectAstImports(file: string, source: string, graph: ImportGraph, dependencies: Set<string>, imports: Set<string>): void {
@@ -106,15 +102,10 @@ export class ImportGraphBuilder {
     const parsed = _try.sync(() => this.astParser.parse(source, file))
     const ast = parsed.match({
       right: (value) => value,
-      left: (error) =>
-        _match(error instanceof LiquidifyError)
-          .with(true, () => {
-            throw error
-          })
-          .with(false, () => {
-            throw new LiquidifyError(`Failed to parse imports in ${file}: ${error instanceof Error ? error.message : String(error)}`, file)
-          })
-          .exec(),
+      left: (error) => {
+        if (error instanceof LiquidifyError) throw error
+        throw new LiquidifyError(`Failed to parse imports in ${file}: ${error instanceof Error ? error.message : String(error)}`, file)
+      },
     })
     const specifiers: string[] = []
     traverseFast(ast, (node: Node) => {
@@ -126,31 +117,21 @@ export class ImportGraphBuilder {
   }
 
   private staticSourceOf(node: Node): string | undefined {
-    return _match(true)
-      .with(isImportDeclaration(node) || isExportNamedDeclaration(node) || isExportAllDeclaration(node), () => this.declarationSource(node))
-      .with(isCallExpression(node), () => this.callSource(node))
-      .with(true, () => undefined)
-      .exec() as string | undefined
+    if (isImportDeclaration(node) || isExportNamedDeclaration(node) || isExportAllDeclaration(node)) return this.declarationSource(node)
+    if (isCallExpression(node)) return this.callSource(node)
+    return undefined
   }
 
   private declarationSource(node: Node): string | undefined {
     const value = (node as { source?: { value?: unknown } }).source?.value
-    return _match(typeof value === 'string')
-      .with(true, () => value as string)
-      .with(false, () => undefined)
-      .exec() as string | undefined
+    return typeof value === 'string' ? (value as string) : undefined
   }
 
   private callSource(node: Node): string | undefined {
     const call = node as CallExpression
-    const firstArg = _match(Array.isArray(call.arguments) && isStringLiteral(call.arguments[0]))
-      .with(true, () => (call.arguments[0] as { value: string }).value)
-      .with(false, () => undefined)
-      .exec() as string | undefined
-    return _match(firstArg !== undefined && this.isImportOrRequire(call))
-      .with(true, () => firstArg)
-      .with(false, () => undefined)
-      .exec() as string | undefined
+    const firstArg =
+      Array.isArray(call.arguments) && isStringLiteral(call.arguments[0]) ? (call.arguments[0] as { value: string }).value : undefined
+    return firstArg !== undefined && this.isImportOrRequire(call) ? firstArg : undefined
   }
 
   private isImportOrRequire(call: CallExpression): boolean {
@@ -173,10 +154,11 @@ export class ImportGraphBuilder {
 
   private addImport(specifier: string, file: string, graph: ImportGraph, dependencies: Set<string>, imports: Set<string>): void {
     const resolved = this.resolver.resolve(specifier, file)
-    _match(resolved === null)
-      .with(true, () => this.trackUnresolved(specifier, file, graph, dependencies, imports))
-      .with(false, () => this.trackResolved(resolved as string, file, graph, dependencies, imports))
-      .exec()
+    if (resolved === null) {
+      this.trackUnresolved(specifier, file, graph, dependencies, imports)
+      return
+    }
+    this.trackResolved(resolved, file, graph, dependencies, imports)
   }
 
   private trackResolved(resolved: string, _file: string, graph: ImportGraph, _dependencies: Set<string>, imports: Set<string>): void {

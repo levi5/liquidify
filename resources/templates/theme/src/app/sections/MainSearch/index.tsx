@@ -1,7 +1,7 @@
 'use sections'
 
 import { t, escape } from 'liquidify'
-import { PaginateByLiquid, RenderSnippet } from 'liquidex'
+import { PaginateByLiquid, RenderSnippet } from 'liquidify'
 import classNames from 'classnames'
 
 import { Card } from '@theme/app/components/Card'

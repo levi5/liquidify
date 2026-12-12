@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { makeLiquidifyBuilder } from '#dist/index.js'
 import { LiquidifyError } from '#dist/core/errors/liquidify-error.js'
-import { BUILD_CONCURRENCY } from '#dist/presentation/cli/commands/build.js'
+import { BUILD_CONCURRENCY } from '#dist/application/services/parallel-files.js'
 import { processFilesInParallel } from '#dist/application/services/parallel-files.js'
 
 for (const source of ["'use react'; export default function Broken( {", 'export default function Broken( {']) {

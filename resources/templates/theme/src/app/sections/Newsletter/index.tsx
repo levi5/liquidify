@@ -1,7 +1,7 @@
 'use sections'
 
-import { t } from 'liquidify'
-import { FormBlock } from 'liquidex'
+import { t, raw, defaultErrors } from 'liquidify'
+import { FormBlock } from 'liquidify'
 import classNames from 'classnames'
 
 import { NEWSLETTER_SCHEMA } from '@theme/schemas/Newsletter/newsletter.schema'
@@ -35,7 +35,7 @@ export const Newsletter = () => {
 						</div>
 
 						{form['posted_successfully?'] && <p role='status'>{t('footer.subscribed')}</p>}
-						{form.errors && <div role='alert'>{'form.errors | default_errors'}</div>}
+						{form.errors && <div role='alert'>{raw(defaultErrors(form.errors))}</div>}
 
 						<p className={classNames(styles['newsletter-note'])}>{section.settings.note}</p>
 					</FormBlock>

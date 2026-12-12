@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "customConditions": ["liquidify-source"],
+    "rootDir": "./tools/cli",
+    "outDir": "./dist/cli",
+    "declaration": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "sourceMap": true,
+    "removeComments": true
+  },
+  "include": ["tools/cli/**/*.ts"]
+}

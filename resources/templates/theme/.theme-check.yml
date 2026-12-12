@@ -2,4 +2,10 @@ extends: theme-check:recommended
 ignore:
   - node_modules/**
   - src/**
-
+OrphanedSnippet:
+  enabled: true
+  ignore:
+    - snippets/responsive.liquid
+    - snippets/footer-menu.liquid
+    - snippets/search-input.liquid
+    - snippets/skeleton*.liquid

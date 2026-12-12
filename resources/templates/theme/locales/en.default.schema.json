@@ -269,9 +269,6 @@
         "collection": {
           "label": "Collection"
         },
-        "limit": {
-          "label": "Products per shelf"
-        },
         "eyebrow": {
           "label": "Subtitle (eyebrow)"
         },

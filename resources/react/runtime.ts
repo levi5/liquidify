@@ -89,8 +89,8 @@ window.LiquidifyEvents = {
     subscriberCounts.set(event, (subscriberCounts.get(event) || 0) + 1)
     window.addEventListener(event, handler)
     return () => {
+      if (!handlers.delete(handler)) return
       window.removeEventListener(event, handler)
-      handlers.delete(handler)
       if (!handlers.size && events.get(event) === handlers) events.delete(event)
       if (!events.size && eventSubscriptions.get(callback) === events) eventSubscriptions.delete(callback)
       const left = (subscriberCounts.get(event) || 1) - 1
@@ -102,11 +102,14 @@ window.LiquidifyEvents = {
     const events = eventSubscriptions.get(callback)
     const handlers = events?.get(event)
     if (!handlers) return
+    const removed = handlers.size
     for (const handler of handlers) window.removeEventListener(event, handler)
     handlers.clear()
     events.delete(event)
     if (!events.size) eventSubscriptions.delete(callback)
-    subscriberCounts.delete(event)
+    const left = (subscriberCounts.get(event) || 0) - removed
+    if (left > 0) subscriberCounts.set(event, left)
+    else subscriberCounts.delete(event)
   },
   emit(event: string, data: any) {
     if (!subscriberCounts.get(event)) {

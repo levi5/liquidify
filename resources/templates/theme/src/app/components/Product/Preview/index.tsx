@@ -1,7 +1,7 @@
 'use snippets'
 
 import { imageUrl, escape, defaultValue } from 'liquidify'
-import { RenderSvg } from 'liquidex'
+import { RenderSvg } from 'liquidify'
 import classNames from 'classnames'
 
 import type { ProductPreviewType } from '@theme/types/components/product'

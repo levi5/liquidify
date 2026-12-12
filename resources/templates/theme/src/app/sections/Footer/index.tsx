@@ -1,6 +1,6 @@
 'use sections'
 
-import { t, escape, defaultValue } from 'liquidify'
+import { t, escape, defaultValue, date } from 'liquidify'
 
 import { FOOTER_LAYOUT_SCHEMA } from '@theme/schemas/Footer/footer.schema'
 import classNames from 'classnames'
@@ -51,7 +51,7 @@ export const Footer = () => {
 
 			<div className={classNames(styles['footer-bottom'], 'container')}>
 			<span>
-				©&nbsp;{'"now" | date: "%Y"'}&nbsp;{escape(defaultValue(settings.brand_name, shop.name))}.{t('footer.copyright')}
+				©&nbsp;{date('now', '%Y')}&nbsp;{escape(defaultValue(settings.brand_name, shop.name))}.{t('footer.copyright')}
 			</span>
 			<span>
 				{t('brand.eyebrow')} <span aria-hidden='true'>↗</span>

@@ -112,8 +112,8 @@ export default function List({ items, start, end }) {
 }`,
       '/theme/src/components/snippets/List.tsx',
     )
-    assert.match(component.html, /{% assign __liquidify_slice_\d+ = end \| minus: start %}/)
-    assert.match(component.html, /{% assign visible = items \| slice: start, __liquidify_slice_\d+ %}/)
+    assert.match(component.html, /{% assign liquidify_slice_\d+ = end \| minus: start %}/)
+    assert.match(component.html, /{% assign visible = items \| slice: start, liquidify_slice_\d+ %}/)
   })
 
   it('keeps chained string concatenation as append instead of plus', async () => {
@@ -193,7 +193,7 @@ export default function Pic({ hasAlt, title }) {
 }`,
       '/theme/src/components/snippets/Pic.tsx',
     )
-    assert.match(component.html, /{% if hasAlt == nil or hasAlt == "" or hasAlt == false or hasAlt == 0 %}{% else %}/)
+    assert.match(component.html, /{% if has_alt == nil or has_alt == "" or has_alt == false or has_alt == 0 %}{% else %}/)
     assert.doesNotMatch(component.html, /<img alt="{{ title/)
   })
 
@@ -208,7 +208,7 @@ export default function Label({ count }) {
 }`,
       '/theme/src/components/snippets/LabelT.tsx',
     )
-    const hoisted = component.html.match(/{% assign (__liquidify_\w+_\d+) = count %}/)[1]
+    const hoisted = component.html.match(/{% assign (liquidify_\w+_\d+) = count %}/)[1]
     assert.match(component.html, new RegExp(`{% if ${hoisted} == nil or ${hoisted} == "" or ${hoisted} == false or ${hoisted} == 0 %}`))
     assert.match(component.html, new RegExp(`{% assign ${hoisted} = 1 %}`))
     assert.match(component.html, new RegExp(`\\| t: ${hoisted}`))
@@ -224,7 +224,7 @@ export default function Tags({ tags, sep }) {
 }`,
       '/theme/src/components/snippets/Tags.tsx',
     )
-    const hoisted = component.html.match(/{% assign (__liquidify_\w+_\d+) = sep %}/)[1]
+    const hoisted = component.html.match(/{% assign (liquidify_\w+_\d+) = sep %}/)[1]
     assert.match(component.html, new RegExp(`{% if ${hoisted} == nil or ${hoisted} == "" or ${hoisted} == false or ${hoisted} == 0 %}`))
     assert.match(component.html, new RegExp(`{% assign ${hoisted} = ", " %}`))
     assert.match(component.html, new RegExp(`\\| join: ${hoisted}`))
@@ -239,11 +239,11 @@ export default function Slice({ items, start, end }) {
 }`,
       '/theme/src/components/snippets/Slice.tsx',
     )
-    assert.match(component.html, /{% assign __liquidify_limit_\d+ = end \| minus: start %}/)
-    assert.match(component.html, /{% for item in items limit: __liquidify_limit_\d+ offset: start %}/)
+    assert.match(component.html, /{% assign liquidify_limit_\d+ = end \| minus: start %}/)
+    assert.match(component.html, /{% for item in items limit: liquidify_limit_\d+ offset: start %}/)
   })
 
-  it('hoists piped where values instead of leaking the pipe', async () => {
+  it('evaluates filter fallback values before testing each item without non-Shopify filters', async () => {
     const parser = makeParser()
     const component = await parser.parse(
       `'use snippets'
@@ -253,10 +253,11 @@ export default function Filtered({ items, fallback }) {
 }`,
       '/theme/src/components/snippets/Filtered.tsx',
     )
-    const hoisted = component.html.match(/{% assign (__liquidify_\w+_\d+) = fallback %}/)[1]
+    const hoisted = component.html.match(/{% assign (liquidify_\w+_\d+) = fallback %}/)[1]
     assert.match(component.html, new RegExp(`{% if ${hoisted} == nil or ${hoisted} == "" or ${hoisted} == false or ${hoisted} == 0 %}`))
     assert.match(component.html, new RegExp(`{% assign ${hoisted} = "x" %}`))
-    assert.match(component.html, new RegExp(`\\| where: "type", ${hoisted}`))
+    assert.match(component.html, new RegExp(`{% if liquidify_filter_item_\\d+\\.type == ${hoisted} %}`))
+    assert.doesNotMatch(component.html, /where_exp/)
   })
 
   it('keeps char-local filters inline in template literals', async () => {
@@ -270,7 +271,7 @@ export default function Esc({ a, b }) {
 }`,
       '/theme/src/components/snippets/Esc.tsx',
     )
-    assert.doesNotMatch(component.html, /__liquidify_template_\d+/)
+    assert.doesNotMatch(component.html, /liquidify_template_\d+/)
     assert.match(component.html, /\| append: b \| escape/)
   })
 
@@ -288,7 +289,7 @@ export default function MobileMenu() {
     assert.equal(component.html, '<nav id="mobile-menu"><button>Menu</button></nav>')
   })
 
-  it('compiles liquid filter expressions with default into correct liquid html (both quoted and unquoted)', async () => {
+  it('compiles explicit Liquid strings and unquoted filter expressions into Liquid HTML', async () => {
     const parser = makeParser()
 
     const unquoted = await parser.parse(
@@ -310,7 +311,7 @@ export default function MobileMenu() {
       `export default function Header() {
   return (
     <a className="wordmark" href={routes.root_url}>
-      {'settings.brand_name | default: shop.name | escape'}
+      {'{{ settings.brand_name | default: shop.name | escape }}'}
     </a>
   )
 }`,
@@ -325,7 +326,7 @@ export default function MobileMenu() {
       `export default function Header() {
   return (
     <a className="wordmark" href={routes.root_url}>
-      {\`settings.brand_name | default: shop.name | escape\`}
+      {\`{{ settings.brand_name | default: shop.name | escape }}\`}
     </a>
   )
 }`,
@@ -352,7 +353,7 @@ export default function MobileMenu() {
 export default function ProductCard({ item }) {
   return (
     <span className="product-options-note">
-      {item.variants.length === 1 ? '1 opção' : "item.variants.size | append: ' opções'"}
+      {item.variants.length === 1 ? '1 opção' : "{{ item.variants.size | append: ' opções' }}"}
     </span>
   )
 }`,
@@ -425,15 +426,15 @@ export default function ActiveFilters({ collection }) {
     )
 
     assert.ok(component.html.includes('request.path'), component.html)
-    assert.match(component.html, /{% assign __liquidify_logic_0 = collection\.sort_by %}/)
-    assert.doesNotMatch(component.html, /__liquidify_logic_1/)
+    assert.match(component.html, /{% assign liquidify_logic_0 = collection\.sort_by %}/)
+    assert.doesNotMatch(component.html, /liquidify_logic_1/)
     assert.match(
       component.html,
-      /{% assign __liquidify_attribute_\d+ = request\.path \| append: "\?sort_by=" \| append: __liquidify_logic_0 %}/,
+      /{% assign liquidify_attribute_\d+ = request\.path \| append: "\?sort_by=" \| append: liquidify_logic_0 %}/,
     )
 
     const tag = component.html.match(/<a\b[^>]*>/)?.[0] ?? ''
-    assert.ok(tag.includes('href="{{ __liquidify_attribute_'), tag)
+    assert.ok(tag.includes('href="{{ liquidify_attribute_'), tag)
     assert.doesNotMatch(tag, /{%/)
 
     for (const [, output] of component.html.matchAll(/{{(.*?)}}/g)) {
@@ -451,8 +452,8 @@ export const Section = () => <RenderSnippet slot={Child} heading={section.settin
       '/theme/src/app/sections/Section/index.tsx',
     )
 
-    assert.match(component.html, /{% assign __liquidify_logic_0 = section\.settings\.heading %}\n/)
-    assert.match(component.html, /{% render 'child', heading: __liquidify_logic_0 %}/)
+    assert.match(component.html, /{% assign liquidify_logic_0 = section\.settings\.heading %}\n/)
+    assert.match(component.html, /{% render 'child', heading: liquidify_logic_0 %}/)
   })
 
   it('renders an early return as the empty branch of a condition', async () => {

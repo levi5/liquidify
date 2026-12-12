@@ -44,16 +44,52 @@ statistics plugin, and check it without modifying the real manifest.
 Regression coverage includes public build serialization/disposal, config/syntax
 watch recovery, argument/JSON/quiet behavior, preview stale cleanup, plugin trust
 boundaries, asynchronous atomic writes, schema types/limits and schema validation.
-The local suite currently passes 313 tests; lint, library/theme/React typechecks
-and dependency audit also pass. The audit reported no known vulnerabilities.
+The earlier validation recorded 313 passing tests, clean typechecks and an audit
+without known vulnerabilities. These are historical observations, not a guarantee
+about a later dependency lockfile or source revision.
 Shopify CLI invocation is contract-tested with a fixture executable; running real
 Shopify Theme Check requires that CLI to be installed separately.
+
+`pnpm test:example:theme-check` now copies the shipped theme into a temporary
+directory, compiles its current TSX sources and invokes the installed Shopify CLI.
+It copies the theme's `.theme-check.yml`, reports errors and warning counts, and
+fails on either so the starter stays clean without hiding checks. CI installs the
+verified CLI version and runs this additional gate.
+The filter/starter follow-up removes generated `where_exp`, adds category image
+dimensions, removes duplicate schema locale keys and supplies gift-card
+translations in both shipped languages. Reusable snippets without an in-theme
+consumer are listed explicitly under `OrphanedSnippet.ignore`.
+
+Studio browser tests copy tracked starter files into a temporary workspace and
+reuse installed dependencies. Existing generated files in a developer's checkout
+therefore cannot change preview counts or visual baselines, and tests never need
+to delete those files from the original project.
 
 The separate `pnpm test:example:browser` scenario exercises the shipped theme's
 current components (`ProductProvider`, `QuantitySelector`, `MiniCart` and the
 composable Swiper islands) in both legacy and strict CSP modes. It checks
 quantity updates, cart submission, success feedback, section replacement and
 slider reinitialization.
+
+The reliability follow-up adds differential Liquid rendering tests with
+fast-check, event subscriber-count regressions, AST-based CSP validation and
+example-store visual testing. See [example UI validation](example-ui-testing.md)
+for the required real-example layout and screenshot workflow.
+`pnpm test:example:installed` additionally packs the library, initializes the
+shipped theme outside the workspace, installs its own dependencies, and runs
+build, TypeScript validation and check without borrowing root node_modules.
+
+Local follow-up validation on Node 24.21.0 recorded 322 passing ordinary tests,
+passing library/runtime/theme typechecks, an independently installed theme build
+and six responsive screenshot/layout tests. Both workspace and standalone web
+frozen-lockfile installs succeed. Updating glob and its minimatch resolution
+removed the known dependency audit findings at the time of validation.
+
+The observability follow-up records 338 passing ordinary tests and the same six
+passing example-store UI checks, without updating visual baselines. Inspection
+reports, diagnostic metadata and explanation/profile CLI output are covered by
+16 focused regression tests. Parser call validation and CLI report/help
+formatting were extracted into small modules.
 
 ## Not completed by this iteration
 
@@ -62,8 +98,9 @@ as shipped:
 
 - Persistent disk/AST caching and reusable esbuild contexts for changing virtual
   React entries. The current cache is per builder and bundling still uses `build()`.
-- TSX-to-Liquid source mapping and per-phase profiling; current maps cover bundled
-  JavaScript and current profiling reports total build duration.
+- TSX-to-Liquid source mapping and fine-grained parser/bundler profiling; current
+  maps cover bundled JavaScript. Project-level per-phase wall-clock timing is now
+  available through [build observability](build-observability.md).
 - Plugin import-resolution/source-transform middleware; current hooks cover
   lifecycle and parsed-component generation.
 - Complete Shopify schema conformance. Local checks now validate known setting

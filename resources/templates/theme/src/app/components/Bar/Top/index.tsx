@@ -1,6 +1,6 @@
 'use snippets'
 
-import { RenderSvg } from 'liquidex'
+import { RenderSvg, t } from 'liquidify'
 import classNames from 'classnames'
 
 import styles from './styles.css'
@@ -24,7 +24,7 @@ export const TopBar = ({ blocks }: { blocks?: any[] }) => {
 					className={classNames(styles.button, styles.pause)}
 					data-announcement-pause
 					aria-pressed='false'
-					aria-label={"'header.pause_announcements' | t"}
+					aria-label={t('header.pause_announcements')}
 				>
 					Ⅱ
 				</button>
@@ -32,7 +32,7 @@ export const TopBar = ({ blocks }: { blocks?: any[] }) => {
 					type='button'
 					className={classNames(styles.button, styles.prev)}
 					data-announcement-prev
-					aria-label={"'header.prev_announcement' | t"}
+					aria-label={t('header.prev_announcement')}
 				>
 					<RenderSvg name='left-arrow.svg' />
 				</button>
@@ -40,7 +40,7 @@ export const TopBar = ({ blocks }: { blocks?: any[] }) => {
 					type='button'
 					className={classNames(styles.button, styles.next)}
 					data-announcement-next
-					aria-label={"'header.next_announcement' | t"}
+					aria-label={t('header.next_announcement')}
 				>
 					<RenderSvg name='right-arrow.svg' />
 				</button>

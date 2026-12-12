@@ -1,5 +1,6 @@
 {
   "general": {
+    "continue_shopping": "Continue shopping",
     "search": "Search",
     "close": "Close",
     "previous": "Previous",
@@ -13,6 +14,14 @@
     "skip_to_content": "Skip to content",
     "home_title": "Your style. No limits.",
     "welcome": "Welcome to our store powered by Liquidify"
+  },
+  "gift_card": {
+    "issued": {
+      "subtext": "Your gift card",
+      "expired": "This gift card is no longer valid",
+      "expires_on": "Expires on {{ expires_on }}",
+      "copy_code": "Copy code"
+    }
   },
   "header": {
     "search_products": "Search products",

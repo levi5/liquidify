@@ -33,6 +33,8 @@ export const HELPER_TO_FILTER: Record<string, string> = {
   imageUrl: 'image_url',
   linkTo: 'link_to',
   date: 'date',
+  structuredData: 'structured_data',
+  defaultErrors: 'default_errors',
   urlEncode: 'url_encode',
 }
 

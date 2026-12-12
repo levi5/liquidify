@@ -4,7 +4,6 @@ import {
   type ArrowFunctionExpression,
   type BlockStatement,
   type Expression,
-  type ObjectPattern,
   type ParenthesizedExpression,
   isIdentifier,
   isArrowFunctionExpression,
@@ -13,13 +12,12 @@ import {
   isJSXElement,
   isJSXFragment,
   isParenthesizedExpression,
-  isObjectPattern,
   returnStatement,
 } from '@babel/types'
-import generate from '@babel/generator'
 import { _match } from 'funcio'
 import type { ComponentMetadataType } from '@liquidify-types/component'
 import type { StatementCollector } from '@adapters/parsers/babel/component/statement-collector'
+import { parameterAssignments } from '@adapters/parsers/babel/component/parameter-assignments'
 
 export class VariableParser {
   constructor(private readonly statementCollector: StatementCollector) {}
@@ -68,39 +66,7 @@ export class VariableParser {
   }
 
   private collectDefaultParams(fn: ArrowFunctionExpression, metadata: ComponentMetadataType): void {
-    _match(fn.params.length > 0)
-      .with(true, () => this.collectObjectDefaults(fn.params[0], metadata))
-      .with(false, () => undefined)
-      .exec()
-  }
-
-  private collectObjectDefaults(param: ArrowFunctionExpression['params'][number], metadata: ComponentMetadataType): void {
-    _match(isObjectPattern(param))
-      .with(true, () => {
-        ;(param as ObjectPattern).properties.forEach((prop) => {
-          this.collectObjectDefault(prop, metadata)
-        })
-      })
-      .with(false, () => undefined)
-      .exec()
-  }
-
-  private collectObjectDefault(prop: ObjectPattern['properties'][number], metadata: ComponentMetadataType): void {
-    _match(
-      prop.type === 'ObjectProperty' &&
-        (prop as { value: { type?: string; left?: unknown } }).value?.type === 'AssignmentPattern' &&
-        ((prop as { value: { left: unknown } }).value.left as { type?: string }).type === 'Identifier',
-    )
-      .with(true, () => this.registerDefault(prop as { value: { left: { name: string }; right: Expression } }, metadata))
-      .with(false, () => undefined)
-      .exec()
-  }
-
-  private registerDefault(prop: { value: { left: { name: string }; right: Expression } }, metadata: ComponentMetadataType): void {
-    const propName = prop.value.left.name
-    const defaultValue = generate(prop.value.right).code
-    metadata.liquidAssignments = metadata.liquidAssignments || []
-    metadata.liquidAssignments.push(`{% if ${propName} == nil %}\n  {% assign ${propName} = ${defaultValue} %}\n{% endif %}`)
+    metadata.liquidAssignments.push(...parameterAssignments(fn))
   }
 
   private collectArrowBody(fn: ArrowFunctionExpression, metadata: ComponentMetadataType): void {

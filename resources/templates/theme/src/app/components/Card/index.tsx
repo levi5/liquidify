@@ -1,7 +1,7 @@
 'use snippets'
 
 import { t, money, escape, imageUrl, defaultValue } from 'liquidify'
-import { RenderSnippet } from 'liquidex'
+import { RenderSnippet } from 'liquidify'
 import classNames from 'classnames'
 
 import { ThemeIcon } from '@theme/app/components/Icon'

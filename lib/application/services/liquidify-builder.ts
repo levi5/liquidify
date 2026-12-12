@@ -8,6 +8,7 @@ import type { Logger } from '@shared/logger'
 import type { ProjectBuildPipeline } from '@application/services/project-build-pipeline'
 import { PluginRunner } from '@application/services/plugin-runner'
 import { BuildDiagnostics } from '@application/services/build-diagnostics'
+import { withDiagnosticPhase } from '@core/errors/with-diagnostic-phase'
 
 export class LiquidifyBuilder extends EventEmitter<BuilderEvents> {
   private buildQueue: Promise<unknown> = Promise.resolve()
@@ -45,11 +46,13 @@ export class LiquidifyBuilder extends EventEmitter<BuilderEvents> {
     const startedAt = performance.now()
     try {
       this.diagnostics.clear()
+      this.pipeline.observation.reset()
       request.signal?.throwIfAborted()
       this.emit('build:start')
-      await this.plugins.start()
+      await this.pipeline.observation.measure('plugins:start', () => this.plugins.start())
       await this.buildProject(request)
-      if (this.plugins.needsStatistics) await this.plugins.end(this.pipeline.statistics())
+      if (this.plugins.needsStatistics)
+        await this.pipeline.observation.measure('plugins:end', () => this.plugins.end(this.pipeline.statistics()))
       const rebuilt = new Set(this.pipeline.rebuilt)
       const result: ProjectBuildResult = {
         durationMs: performance.now() - startedAt,
@@ -58,12 +61,13 @@ export class LiquidifyBuilder extends EventEmitter<BuilderEvents> {
         skipped: this.pipeline.files.filter((filename) => !rebuilt.has(filename)),
         diagnostics: this.diagnostics.snapshot(),
         outputFiles: this.useCase.outputFiles,
+        inspection: this.pipeline.observation.snapshot(),
       }
       this.emit('build:end', result)
       return result
     } catch (error) {
       await this.plugins.failed(error).catch((hookError: unknown) => this.logger.error('Plugin error hook failed:', hookError))
-      const failure = error instanceof LiquidifyError ? error : new LiquidifyError(error instanceof Error ? error.message : String(error))
+      const failure = withDiagnosticPhase(error, 'build')
       if (this.listenerCount('error')) this.emit('error', failure)
       throw failure
     }

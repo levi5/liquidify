@@ -24,7 +24,11 @@ export class ASTParser {
       .match({
         right: (ast) => ast,
         left: (error) => {
-          throw new LiquidifyError(`Failed to parse JavaScript/TypeScript: ${error.message}`, filePath, this.errorLocation(error))
+          throw new LiquidifyError(`Failed to parse JavaScript/TypeScript: ${error.message}`, filePath, this.errorLocation(error), {
+            code: 'LQ_SYNTAX_ERROR',
+            phase: 'parse',
+            hint: 'Fix the TSX syntax at the reported location and build again.',
+          })
         },
       })
   }

@@ -34,3 +34,5 @@ review.md
 *.p12
 *.pfx
 .npmrc
+/test-results/
+/playwright-report/

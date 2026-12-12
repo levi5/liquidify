@@ -2,6 +2,7 @@ import { _match } from 'funcio'
 import { type FunctionDeclaration, isBlockStatement } from '@babel/types'
 import type { ComponentMetadataType } from '@liquidify-types/component'
 import type { StatementCollector } from '@adapters/parsers/babel/component/statement-collector'
+import { parameterAssignments } from '@adapters/parsers/babel/component/parameter-assignments'
 
 export class FunctionBodyParser {
   constructor(private readonly statementCollector: StatementCollector) {}
@@ -18,6 +19,7 @@ export class FunctionBodyParser {
   }
 
   private collectBody(node: FunctionDeclaration, metadata: ComponentMetadataType): void {
+    metadata.liquidAssignments.push(...parameterAssignments(node))
     const body = node.body
     this.statementCollector.collect([...(body.directives || []), ...body.body], metadata)
   }

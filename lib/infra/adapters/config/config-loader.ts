@@ -6,6 +6,7 @@ import { ValidationError } from '@core/errors/validation-error'
 import { resolvePlugins } from '@adapters/config/plugin-loader'
 import { resolveBuildLimits } from '@core/entities/build-limits'
 import { configurationKeySuggestion } from '@adapters/config/key-suggestion'
+import { configurationError } from '@adapters/config/configuration-error'
 
 const configFiles = ['liquidify.config.json', '.liquidifyrc.json', '.liquidifyrc', 'liquidx.config.json', '.liquidxrc.json', '.liquidxrc']
 
@@ -39,15 +40,24 @@ export function loadConfig(cwd: string = process.cwd(), explicitPath?: string, o
 export function loadConfigFromFile(filePath: string, options: ConfigLoadOptions = {}): LiquidifyConfig {
   const resolved = path.resolve(filePath)
   if (!fs.existsSync(resolved)) {
-    throw new ValidationError(`Config file not found: ${resolved}.`, resolved)
+    throw configurationError(new ValidationError(`Config file not found: ${resolved}.`, resolved), resolved)
   }
   return readConfig(resolved, options)
 }
 
 function readConfig(fullPath: string, options: ConfigLoadOptions): LiquidifyConfig {
-  const content = attempt(() => fs.readFileSync(fullPath, 'utf-8'), `Unable to read ${path.basename(fullPath)}`, fullPath)
-  const value: unknown = attempt(() => JSON.parse(content) as unknown, `Invalid JSON in ${path.basename(fullPath)}`, fullPath)
-  return validateConfig(fullPath, value, options)
+  return _try
+    .sync(() => {
+      const content = attempt(() => fs.readFileSync(fullPath, 'utf-8'), `Unable to read ${path.basename(fullPath)}`, fullPath)
+      const value: unknown = attempt(() => JSON.parse(content) as unknown, `Invalid JSON in ${path.basename(fullPath)}`, fullPath)
+      return validateConfig(fullPath, value, options)
+    })
+    .match({
+      right: (configuration) => configuration,
+      left: (error) => {
+        throw configurationError(error, fullPath)
+      },
+    })
 }
 
 function attempt<T>(operation: () => T, message: string, fullPath: string): T {

@@ -56,7 +56,7 @@ function preprocessBraces(braces: string, expression: string): string {
   if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) return braces
   if (isJavaScriptExpression(expression)) return braces
   const unwrapped = trimmed.startsWith('`') && trimmed.endsWith('`') ? trimmed.slice(1, -1).trim() : trimmed
-  return `{${JSON.stringify(unwrapped)}}`
+  return `{${JSON.stringify(`{{ ${unwrapped} }}`)}}`
 }
 
 export function replaceLiquidPipes(source: string): string {

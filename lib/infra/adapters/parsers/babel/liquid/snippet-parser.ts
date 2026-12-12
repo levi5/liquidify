@@ -20,6 +20,7 @@ import {
 
 import type { ParsingContext } from '@core/entities/parsing-context'
 import { ValidationError } from '@core/errors/validation-error'
+import { hoistPipedArg } from '@adapters/parsers/babel/liquid/pipe-guard'
 
 interface SlotReference {
   name: string
@@ -194,7 +195,7 @@ export class LiquidSnippetParser {
     return _match(true)
       .with(isStringLiteral(value), () => `'${(value as StringLiteral).value}'`)
       .with(isJSXExpressionContainer(value) && isExpression((value as JSXExpressionContainer).expression), () =>
-        this.generateLiquidCode((value as JSXExpressionContainer).expression as Node, context),
+        hoistPipedArg(this.generateLiquidCode((value as JSXExpressionContainer).expression as Node, context), 'snippet_prop', context),
       )
       .with(true, () => '')
       .exec() as string
@@ -202,13 +203,7 @@ export class LiquidSnippetParser {
 
   private snippetProp(attr: JSXAttribute, context?: ParsingContext): string {
     const name = (attr.name as { name: string }).name
-    const value = _match(true)
-      .with(isStringLiteral(attr.value), () => `'${(attr.value as StringLiteral).value}'`)
-      .with(isJSXExpressionContainer(attr.value) && isExpression((attr.value as JSXExpressionContainer).expression), () =>
-        this.generateLiquidCode((attr.value as JSXExpressionContainer).expression as Node, context),
-      )
-      .with(true, () => '')
-      .exec() as string
+    const value = this.snippetValue(attr.value, context)
     return _match(value === '')
       .with(true, () => '')
       .with(false, () => `${name}: ${value}`)

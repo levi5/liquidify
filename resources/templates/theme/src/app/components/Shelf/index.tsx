@@ -1,7 +1,7 @@
 'use sections'
 
 import { t, defaultValue } from 'liquidify'
-import { RenderSnippet, RenderSvg } from 'liquidex'
+import { RenderSnippet, RenderSvg } from 'liquidify'
 import classNames from 'classnames'
 
 import { Card } from '@theme/app/components/Card'
@@ -15,7 +15,7 @@ import { SHELF_SLIDER_SETTINGS } from '@theme/settings/slider/shelf.settings'
 import styles from './styles.css'
 
 export const Shelf = () => {
-	const picked = collections[section.settings.collection]
+	const picked = section.settings.collection
 	const selectedCollection = picked || collections['all']
 
 	const limit = section.settings.limit ?? section.settings.limite ?? 8
