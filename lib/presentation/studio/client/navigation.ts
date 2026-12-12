@@ -22,6 +22,7 @@ export function selectOperation(session: StudioSession, operation: StudioOperati
   get('#operation-title').textContent = description.title
   get('#operation-description').textContent = description.description
   get('#source-panel').hidden = operation !== 'compile'
+  get('#debug-panel').hidden = operation !== 'compile'
   get('#project-options').hidden = operation === 'compile' || operation === 'inspect'
   get('.output-toolbar').hidden = operation !== 'compile'
   get('#copy-output').hidden = operation !== 'compile'

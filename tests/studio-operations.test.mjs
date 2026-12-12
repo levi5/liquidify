@@ -21,7 +21,7 @@ it('Studio service validates standalone source before compiling with strict CSP'
   assert.equal(result.status, 'success')
   assert.deepEqual(calls, [
     ['validate', 'tsx'],
-    ['compile', 'tsx', { cwd: '/project', filename: 'StudioPreview.tsx', react: { strictCsp: true } }],
+    ['compile', 'tsx', { cwd: '/project', filename: 'StudioPreview.tsx', react: { strictCsp: true }, liquidMappings: true }],
   ])
 })
 

@@ -51,6 +51,7 @@ import { pascalToKebab } from '@shared/string'
 import { ValidationError } from '@core/errors/validation-error'
 import type { ErrorCollector } from '@core/errors/error-collector'
 import type { InlineComponentNode } from '@liquidify-types/component'
+import type { LiquidMappingCollector } from '@adapters/parsers/babel/liquid/source-mappings'
 
 export class LiquidParser implements ILiquidExpressionParser {
   private readonly dynamicBlockTag: string
@@ -78,13 +79,14 @@ export class LiquidParser implements ILiquidExpressionParser {
     private readonly fs: IFileSystem,
     private readonly logger: Logger,
     config: JSXToLiquidConfig = {},
+    private readonly mappings?: LiquidMappingCollector,
   ) {
     this.dynamicBlockTag = config.dynamicBlockTag || 'DynamicBlock'
     this.renderSnippetTag = config.renderSnippetTag || 'RenderSnippet'
     this.renderSvgTag = config.renderSvgTag || 'RenderSvg'
 
     this.importResolver = new ImportResolver(new SchemaExtractor(this.fs, new ModuleResolver(this.fs), this.logger))
-    this.liquidAttributeConverter = new LiquidAttributeConverter(this)
+    this.liquidAttributeConverter = new LiquidAttributeConverter(this, undefined, undefined, undefined, this.mappings)
 
     this.liquidVariableParser = new LiquidVariableParser((node, inCondition, renames, context) =>
       this.expressionParser.generateLiquidCode(node, inCondition, renames, context),
@@ -196,7 +198,7 @@ export class LiquidParser implements ILiquidExpressionParser {
       reservedNames: this.reservedNames(ast),
     })
 
-    this.liquidAttributeConverter = new LiquidAttributeConverter(this, componentName, mode)
+    this.liquidAttributeConverter = new LiquidAttributeConverter(this, componentName, mode, undefined, this.mappings)
 
     _match(ast === undefined)
       .with(true, () => this.importResolver.clear())
@@ -255,7 +257,7 @@ export class LiquidParser implements ILiquidExpressionParser {
   }
 
   private handleExpression(expr: Expression, renames?: Record<string, string>, context?: ParsingContext): string {
-    return _match(true)
+    const output = _match(true)
       .with(
         isLogicalExpression(expr),
         () => this.conditionalParser.parseLogicalExpression(expr as LogicalExpression, renames, context) || '',
@@ -265,6 +267,8 @@ export class LiquidParser implements ILiquidExpressionParser {
       )
       .with(true, () => this.expressionParser.parseExpression(expr, renames, context))
       .exec() as string
+    this.mappings?.record(expr, output)
+    return output
   }
 
   private renderJSXElement(node: JSXElement, renames?: Record<string, string>, context?: ParsingContext): string {

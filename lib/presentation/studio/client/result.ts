@@ -34,7 +34,7 @@ export function renderResult(result: StudioResponse): void {
   if ('assets' in data) {
     const output = get('#code-output')
     output.hidden = false
-    highlightInto(output, formatCode(data.liquid ?? 'No Liquid output.', 'liquid'), 'liquid')
+    highlightInto(output, data.liquidMappings ? (data.liquid ?? 'No Liquid output.') : formatCode(data.liquid ?? 'No Liquid output.', 'liquid'), 'liquid')
     for (const asset of data.assets) {
       const details = element('details')
       const content = element('pre', '', 'code-output')

@@ -40,6 +40,7 @@ import { BOOLEAN_ATTRIBUTES as booleanAttributes } from '@shared/liquid-constant
 import { escapeAttributeTemplate, escapedOutput } from '@shared/html'
 import { renderCondition } from '@adapters/parsers/babel/liquid/condition'
 import { unsupportedExpression } from '@adapters/parsers/babel/liquid/call-validation'
+import type { LiquidMappingCollector } from '@adapters/parsers/babel/liquid/source-mappings'
 
 const COMPARISON_OPERATORS = new Set(['==', '===', '!=', '!==', '>', '<', '>=', '<='])
 
@@ -51,6 +52,7 @@ export class LiquidAttributeConverter {
     componentName?: string,
     mode?: string,
     private readonly htmlAttributeConverter = new HTMLAttributeConverter(),
+    private readonly mappings?: LiquidMappingCollector,
   ) {
     this.eventConverter = new EventAttributeConverter(expressionParser, componentName, mode)
   }
@@ -72,10 +74,13 @@ export class LiquidAttributeConverter {
     context?: ParsingContext,
   ): string {
     const collector = context?.errorCollector
-    if (collector === undefined) return this.convertAttribute(attribute, renames, context)
     try {
-      return this.convertAttribute(attribute, renames, context)
+      const output = this.convertAttribute(attribute, renames, context)
+      if (isJSXAttribute(attribute) && isJSXExpressionContainer(attribute.value) && isExpression(attribute.value.expression))
+        this.mappings?.record(attribute.value.expression, output.trim())
+      return output
     } catch (error) {
+      if (collector === undefined) throw error
       collector.add(error, context?.currentFilePath)
       return ''
     }

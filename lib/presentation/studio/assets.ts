@@ -9,6 +9,7 @@ export async function loadStudioAssets(token: string): Promise<Map<string, { typ
     ['/', 'index.html', 'text/html; charset=utf-8'],
     ['/studio.css', 'studio.css', 'text/css; charset=utf-8'],
     ['/studio.js', 'studio.js', 'text/javascript; charset=utf-8'],
+    ['/debug-worker.js', 'debug-worker.js', 'text/javascript; charset=utf-8'],
     ['/logo.png', 'logo.png', 'image/png'],
   ]
   const assets = await Promise.all(
