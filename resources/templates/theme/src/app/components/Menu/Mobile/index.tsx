@@ -1,6 +1,6 @@
 'use snippets'
 
-import { Raw, RenderSvg } from 'liquidify'
+import { Raw, RenderSvg, t } from 'liquidify'
 import type { LinksType } from '@theme/types/components/menu'
 
 import { MenuMobileModal } from '@theme/app/components/Menu/Mobile/modal'
@@ -14,7 +14,7 @@ export const MenuMobile = ({ options }: { options: LinksType }) => {
 				type='button'
 				aria-haspopup='dialog'
 				aria-controls='menu-mobile-dialog'
-				aria-label={"'header.open_menu' | t"}
+				aria-label={t('header.open_menu')}
 				onClick={() => window.LiquidifyEmitEvent('message::menu-mobile', true)}
 			>
 				<RenderSvg name='menu.svg' />

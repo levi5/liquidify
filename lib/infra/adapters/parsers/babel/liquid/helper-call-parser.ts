@@ -14,6 +14,7 @@ import { HELPER_TO_FILTER, JSON_HELPERS, RAW_HELPERS, TRANSLATE_HELPERS } from '
 import { liquidJsonOutput } from '@shared/html'
 import { hoistLogicalOperators } from '@adapters/parsers/babel/liquid/pipe-guard'
 import type { ParsingContext } from '@core/entities/parsing-context'
+import { unsupportedExpression, validateArgumentCount } from '@adapters/parsers/babel/liquid/call-validation'
 
 type GenerateFn = (node: unknown, inCondition?: boolean, renames?: Record<string, string>, context?: ParsingContext) => string
 
@@ -23,6 +24,7 @@ export class HelperCallParser {
   public parseHelperExpression(expr: Expression, renames?: Record<string, string>, context?: ParsingContext): string | null {
     if (!isCallExpression(expr) || !isIdentifier(expr.callee)) return null
     const name = (expr.callee as { name: string }).name
+    if (RAW_HELPERS.has(name) || JSON_HELPERS.has(name)) validateArgumentCount(expr, 1, 1, context)
     const arg = (expr as CallExpression).arguments[0]
     if (arg === undefined || !hasNodeType(arg)) return null
     if (RAW_HELPERS.has(name)) {
@@ -39,26 +41,66 @@ export class HelperCallParser {
   public rewriteHelperCall(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): boolean {
     if (!isIdentifier(n.callee)) return false
     const name = (n.callee as { name: string }).name
+    if (n.arguments.some((arg) => arg.type === 'SpreadElement'))
+      throw unsupportedExpression(n, 'Spread arguments are not supported in Liquid helpers.', context)
     if (RAW_HELPERS.has(name) || JSON_HELPERS.has(name)) {
+      validateArgumentCount(n, 1, 1, context)
       this.rewritePassthrough(n, name, inCondition, renames, context)
       return true
     }
     if (TRANSLATE_HELPERS.has(name)) {
+      validateArgumentCount(n, 1, Number.MAX_SAFE_INTEGER, context)
+      this.validateOptions(n, context)
       this.rewriteTranslate(n, inCondition, renames, context)
       return true
     }
     if (name === 'imageUrl' || name === 'image_url') {
+      validateArgumentCount(n, 1, 2, context)
+      this.validateOptions(n, context)
       this.rewriteImageUrl(n, inCondition, renames, context)
       return true
     }
     if (name === 'defaultValue') {
+      validateArgumentCount(n, 1, 2, context)
       this.rewriteDefaultValue(n, inCondition, renames, context)
       return true
     }
     const filter = HELPER_TO_FILTER[name]
     if (filter === undefined) return false
+    const bounds: Record<string, [number, number]> = {
+      append: [2, 2],
+      prepend: [2, 2],
+      replace: [3, 3],
+      remove: [2, 2],
+      truncate: [1, 3],
+      truncateWords: [1, 3],
+      split: [2, 2],
+      join: [1, 2],
+      slice: [2, 3],
+      sort: [1, 2],
+      uniq: [1, 2],
+      compact: [1, 2],
+      sum: [1, 2],
+      date: [2, 2],
+      linkTo: [1, 2],
+    }
+    const [min, max] = bounds[name] ?? [1, 1]
+    validateArgumentCount(n, min, max, context)
     this.rewriteFilter(n, filter, inCondition, renames, context)
     return true
+  }
+
+  private validateOptions(n: CallExpression, context?: ParsingContext): void {
+    const options = n.arguments[1]
+    if (!isObjectExpression(options)) return
+    if (
+      options.properties.some((prop) => !isObjectProperty(prop) || prop.computed || (!isIdentifier(prop.key) && !isStringLiteral(prop.key)))
+    )
+      throw unsupportedExpression(
+        n,
+        'Liquid helper options require plain named properties; spreads, methods and computed keys are not supported.',
+        context,
+      )
   }
 
   private rewritePassthrough(

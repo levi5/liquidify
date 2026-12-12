@@ -50,6 +50,21 @@ about a later dependency lockfile or source revision.
 Shopify CLI invocation is contract-tested with a fixture executable; running real
 Shopify Theme Check requires that CLI to be installed separately.
 
+`pnpm test:example:theme-check` now copies the shipped theme into a temporary
+directory, compiles its current TSX sources and invokes the installed Shopify CLI.
+It copies the theme's `.theme-check.yml`, reports errors and warning counts, and
+fails on either so the starter stays clean without hiding checks. CI installs the
+verified CLI version and runs this additional gate.
+The filter/starter follow-up removes generated `where_exp`, adds category image
+dimensions, removes duplicate schema locale keys and supplies gift-card
+translations in both shipped languages. Reusable snippets without an in-theme
+consumer are listed explicitly under `OrphanedSnippet.ignore`.
+
+Studio browser tests copy tracked starter files into a temporary workspace and
+reuse installed dependencies. Existing generated files in a developer's checkout
+therefore cannot change preview counts or visual baselines, and tests never need
+to delete those files from the original project.
+
 The separate `pnpm test:example:browser` scenario exercises the shipped theme's
 current components (`ProductProvider`, `QuantitySelector`, `MiniCart` and the
 composable Swiper islands) in both legacy and strict CSP modes. It checks

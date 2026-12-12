@@ -93,7 +93,7 @@ describe('preprocessLiquidExpressions', () => {
       'x | _filter2: 1',
       'x || fallback | default: 1',
     ]) {
-      assert.equal(preprocessLiquidExpressions(`<p>{${inner}}</p>`), `<p>{${JSON.stringify(inner)}}</p>`)
+      assert.equal(preprocessLiquidExpressions(`<p>{${inner}}</p>`), `<p>{${JSON.stringify(`{{ ${inner} }}`)}}</p>`)
     }
   })
 

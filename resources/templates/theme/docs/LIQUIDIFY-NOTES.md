@@ -21,7 +21,7 @@ This theme demonstrates `use sections`, `use snippets`, `use react`, `RenderSnip
 14. **React island translations:** Liquid and Preact components share the active locale through `window.LiquidifyTheme.i18n`, populated in `layout/theme.liquid`. The `translate()` helper in `src/lib/shopify.ts` falls back to English when a key is unavailable.
 15. **Bilingual defaults:** English is the default locale (`en.default.json` and `en.default.schema.json`); Brazilian Portuguese is provided by `pt-BR.json` and `pt-BR.schema.json`. Section settings edited by a merchant are not automatically translated, so fixed copy should use locale keys and merchant-configured content should be treated as store content.
 
-Theme Check may emit `UndefinedObject` warnings for `script_*_loaded` flags injected by the compiler. These are bundle load guards initialized as `nil` in Liquid.
+Theme Check `UndefinedObject` warnings for the `script_*_loaded` bundle guards are avoided because the compiler initializes each guard to `false` before testing it. Reusable snippets that currently have no in-theme consumer (`responsive`, `footer-menu`, `search-input` and the skeleton variants) are declared under `OrphanedSnippet.ignore` in `.theme-check.yml`; remove an entry there once a section references the snippet.
 
 ## Integration References
 

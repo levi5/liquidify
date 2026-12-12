@@ -15,12 +15,19 @@ test('template expressions preserve interpolation, filters and renames', () => {
   const parser = expressions()
   for (const [source, expected] of [
     ['`Hello`', '"Hello"'],
-    ['`product.price | money`', 'product.price | money'],
+    ['`product.price | money`', '"product.price | money"'],
     ['`Hello ${name}!`', '"Hello " | append: customer.name | append: "!"'],
     ['`${image} | image_url: width: 400, crop: center`', "image | image_url: width: 400, crop: 'center'"],
   ]) {
     assert.equal(parser.generateLiquidCode(parseExpression(source), false, { name: 'customer.name' }), expected)
   }
+})
+
+test('JavaScript filter handlers do not materialize Liquid arrays', () => {
+  const context = new ParsingContext()
+  const code = expressions().generateJavaScript(parseExpression('window.items.filter(item => item.id > 2)'), undefined, context)
+  assert.match(code, /window\.items\.filter/)
+  assert.equal(context.getPendingAssigns(), '')
 })
 
 test('DOM event attributes preserve component binding and event parameter names', () => {
@@ -97,15 +104,16 @@ test('null coalescing uses the selected output context for both branches', () =>
 test('null coalescing emits pending fallback assignments before using them', () => {
   const context = new ParsingContext()
   const output = expressions().parseExpression(parseExpression('title ?? products.find((item) => item.available)'), undefined, context)
-  assert.ok(output.indexOf('{% for item in products %}') < output.indexOf('{% if title != nil %}'))
-  assert.match(output, /{{ __liquidify_found_\d+ \| escape }}/)
+  const loopStart = output.search(/{% for liquidify_find_item_\d+ in products %}/)
+  assert.ok(loopStart >= 0 && loopStart < output.indexOf('{% if title != nil %}'))
+  assert.match(output, /{{ liquidify_found_\d+ \| escape }}/)
   assert.equal(context.getPendingAssigns(), '')
 })
 
-test('string literal with liquid filter expression is wrapped in liquid output', () => {
+test('only explicitly wrapped Liquid strings become Liquid output', () => {
   const parser = expressions()
   const output = parser.parseExpression(parseExpression('"settings.brand_name | default: shop.name | escape"'))
-  assert.equal(output, '{{ settings.brand_name | default: shop.name | escape }}')
+  assert.equal(output, 'settings.brand_name | default: shop.name | escape')
 
   const alreadyWrapped = parser.parseExpression(parseExpression('"{{ settings.brand_name | default: shop.name | escape }}"'))
   assert.equal(alreadyWrapped, '{{ settings.brand_name | default: shop.name | escape }}')
@@ -165,15 +173,15 @@ test('LiquidVariableParser parses if statement assignments and map calls', () =>
   ])
 })
 
-test('page title default escape stays as liquid output', () => {
+test('implicit page title filter strings stay escaped text and explicit Liquid stays executable', () => {
   const parser = expressions()
   assert.equal(
     parser.parseExpression(parseExpression('\'page.title | default: "Vamos conversar." | escape\'')),
-    '{{ page.title | default: "Vamos conversar." | escape }}',
+    'page.title | default: &quot;Vamos conversar.&quot; | escape',
   )
   assert.equal(
     parser.parseExpression(parseExpression('`page.title | default: "Vamos conversar." | escape`')),
-    '{{ page.title | default: "Vamos conversar." | escape }}',
+    'page.title | default: &quot;Vamos conversar.&quot; | escape',
   )
   assert.equal(
     parser.parseExpression(parseExpression('"{{ page.title | default: \\"Vamos conversar.\\" | escape }}"')),

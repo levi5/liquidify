@@ -68,7 +68,6 @@ const CHAR_LOCAL_FILTERS: ReadonlySet<string> = new Set([
   'join',
   'split',
   'where',
-  'where_exp',
   'sort',
   'uniq',
   'reverse',

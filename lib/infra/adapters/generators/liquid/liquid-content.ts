@@ -141,7 +141,7 @@ function openingDepth(token: string): number {
 function scriptTag(scriptFile: string): string {
   const scriptName = scriptFile.replace(/\.js$/, '')
   const scriptVar = `script_${scriptName.replace(/[^a-zA-Z0-9]/g, '_')}_loaded`
-  return `\n\n{%- unless ${scriptVar} -%}\n  <script src="{{ '${scriptFile}' | asset_url }}" defer></script>\n  {%- assign ${scriptVar} = true -%}\n{%- endunless -%}`
+  return `\n\n{%- assign ${scriptVar} = false -%}\n{%- unless ${scriptVar} -%}\n  <script src="{{ '${scriptFile}' | asset_url }}" defer></script>\n  {%- assign ${scriptVar} = true -%}\n{%- endunless -%}`
 }
 
 export function buildLiquidContent(component: ParsedComponent, fileName: string): string {

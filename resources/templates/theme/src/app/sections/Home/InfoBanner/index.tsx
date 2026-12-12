@@ -47,7 +47,7 @@ export const InfoBanner = () => {
 				/>
 			)}
 
-				<span>{section.settings.caption || "'brand.watermark' | t"}</span>
+				<span>{section.settings.caption || t('brand.watermark')}</span>
 			</div>
 		</div>
 	)

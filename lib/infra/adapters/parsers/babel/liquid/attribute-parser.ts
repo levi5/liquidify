@@ -241,7 +241,7 @@ export class LiquidAttributeConverter {
 
   private renderValueRaw(expression: Expression, renames?: Record<string, string>, context?: ParsingContext): string {
     return _match(true)
-      .with(isStringLiteral(expression), () => this.renderStringValue(expression as { value: string }, context))
+      .with(isStringLiteral(expression), () => escapeAttributeTemplate((expression as { value: string }).value))
       .with(isConditionalExpression(expression), () => this.renderConditionalValue(expression as ConditionalExpression, renames, context))
       .with(isLogicalExpression(expression) && (expression as LogicalExpression).operator === '??', () =>
         this.renderNilCoalescing(expression as LogicalExpression, renames, context),
@@ -300,12 +300,6 @@ export class LiquidAttributeConverter {
       if (!single && !double && !template && (code.startsWith(' and ', cursor) || code.startsWith(' or ', cursor))) return true
     }
     return false
-  }
-
-  private renderStringValue(expression: { value: string }, context?: ParsingContext): string {
-    const isLiquidFilter =
-      /[a-zA-Z0-9_.)\]"']\s*\|\s*[a-zA-Z_]/.test(expression.value) && !expression.value.includes('{{') && !expression.value.includes('{%')
-    return isLiquidFilter ? this.renderAttributeCode(expression.value.trim(), context) : escapeAttributeTemplate(expression.value)
   }
 
   private renderConditionalValue(expression: ConditionalExpression, renames?: Record<string, string>, context?: ParsingContext): string {

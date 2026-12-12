@@ -35,22 +35,26 @@ export const HomeCategories = () => {
 							<img
 								src={imageUrl(block.settings.image, {width: 1200})}
 								alt={block.settings.image.alt ? escape(block.settings.image.alt) : escape(block.settings.title)}
+								width={block.settings.image.width}
+								height={block.settings.image.height}
 								loading='lazy'
 							/>
 						) : block.settings.image_asset ? (
 							<img
 								src={assetUrl(block.settings.image_asset)}
 								alt={block.settings.title ? escape(block.settings.title) : t('categories.heading')}
+								width='925'
+								height='617'
 								loading='lazy'
 							/>
 						) : (
-							<img src={assetUrl('liquidify-women.jpg')} alt={t('categories.heading')} loading='lazy' />
+							<img src={assetUrl('liquidify-women.jpg')} alt={t('categories.heading')} width='925' height='617' loading='lazy' />
 						)}
 
 						<span className={classNames(styles['category-label'])}>
 							<span>
 								{block.settings.label && <small>{block.settings.label}</small>}
-								<strong>{block.settings.title || "'categories.heading' | t"}</strong>
+								<strong>{block.settings.title || t('categories.heading')}</strong>
 							</span>
 
 							<span className={classNames(styles['circle-arrow'])} aria-hidden='true'>

@@ -26,9 +26,9 @@ test('arithmetic preserves the precedence of nested operands and renames', () =>
   const parser = expressions()
   assert.equal(
     parser.generateLiquidCode(parseExpression('a + b * c'), false, { b: 'product.price' }, context),
-    'a | plus: __liquidify_arithmetic_0',
+    'a | plus: liquidify_arithmetic_0',
   )
-  assert.equal(context.getPendingAssigns(), '{% assign __liquidify_arithmetic_0 = product.price | times: c %}\n')
+  assert.equal(context.getPendingAssigns(), '{% assign liquidify_arithmetic_0 = product.price | times: c %}\n')
   assert.equal(parser.generateLiquidCode(parseExpression('(a + b) * c'), false, undefined, context), 'a | plus: b | times: c')
 })
 
@@ -96,7 +96,7 @@ test('registry rejects duplicate names and normalized script name collisions', a
 test('mixed conditions produce nested Liquid conditions instead of boolean assign expressions', () => {
   const context = new ParsingContext()
   const result = expressions().generateLiquidCode(parseExpression('a && (b || c)'), true, undefined, context)
-  assert.equal(result, '__liquidify_condition_0')
+  assert.equal(result, 'liquidify_condition_0')
   const markup = context.getPendingAssigns()
   assert.match(markup, /{% if a != nil and a != false and a != 0 and a != "" %}{% if b != nil and b != false and b != 0 and b != "" %}/)
   assert.match(markup, /{% if c != nil and c != false and c != 0 and c != "" %}/)
@@ -115,7 +115,7 @@ test('negated conditions never emit parentheses rejected by Shopify', () => {
 test('negation mixed with && stabilizes via nested conditions instead of parentheses', () => {
   const context = new ParsingContext()
   const result = expressions().generateLiquidCode(parseExpression('!a && b'), true, undefined, context)
-  assert.equal(result, '__liquidify_condition_0')
+  assert.equal(result, 'liquidify_condition_0')
   const markup = context.getPendingAssigns()
   assert.doesNotMatch(markup, /[()]/)
   assert.doesNotMatch(markup, /{% if [^%]* and [^%]* or [^%]*%}/)

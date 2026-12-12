@@ -11,7 +11,7 @@ export const Hero = () => {
     <section className={classNames(styles['fashion-hero'], 'container')}>
       <div className={classNames(styles['fashion-hero-copy'])}>
         <p className="eyebrow">
-          <span className={classNames(styles['new-season-dot'])}></span> {"'hero.eyebrow' | t"}
+          <span className={classNames(styles['new-season-dot'])}></span> {t('hero.eyebrow')}
         </p>
         <h1>
           {section.settings.heading ? escape(section.settings.heading) : t('hero.heading')}
@@ -29,7 +29,7 @@ export const Hero = () => {
           <span aria-hidden="true">↗</span>
         </a>
         <div className={classNames(styles['hero-bottom-note'])}>
-          <span>{"'hero.drop_label' | t"}</span>
+          <span>{t('hero.drop_label')}</span>
           <span>{t('hero.express')}</span>
         </div>
       </div>
@@ -55,10 +55,10 @@ export const Hero = () => {
           />
         )}
         <span className={classNames(styles['hero-photo-label'])}>
-          <strong>{"'hero.women' | t"}</strong>
+          <strong>{t('hero.women')}</strong>
           <span aria-hidden="true">↗</span>
         </span>
-        <span className={classNames(styles['hero-photo-tag'])}>{"'hero.new_edit' | t"}</span>
+        <span className={classNames(styles['hero-photo-tag'])}>{t('hero.new_edit')}</span>
       </a>
       <a
         className={classNames(styles['fashion-hero-photo'], styles['hero-men'])}
@@ -82,7 +82,7 @@ export const Hero = () => {
           />
         )}
         <span className={classNames(styles['hero-photo-label'])}>
-          <strong>{"'hero.men' | t"}</strong>
+          <strong>{t('hero.men')}</strong>
           <span aria-hidden="true">↗</span>
         </span>
       </a>

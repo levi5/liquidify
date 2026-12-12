@@ -12,8 +12,59 @@ export function unsupportedExpression(node: CallExpression, message: string, con
 }
 
 export function validateLiquidCall(node: CallExpression, context?: ParsingContext): void {
+  if (node.arguments.some((arg) => arg.type === 'SpreadElement'))
+    throw unsupportedExpression(node, 'Spread arguments are not supported in Liquid calls.', context)
+  if (
+    isIdentifier(node.callee) &&
+    [
+      'String',
+      'Number',
+      'markdownify',
+      'handleize',
+      'downcase',
+      'upcase',
+      'strip',
+      'strip_html',
+      'money',
+      'money_without_currency',
+    ].includes(node.callee.name)
+  )
+    validateArgumentCount(node, 1, 1, context)
   if (!isMemberExpression(node.callee) || !isIdentifier(node.callee.property)) return
   const method = node.callee.property.name
+  const object = node.callee.object
+  const unaryStatic =
+    (isIdentifier(object, { name: 'Math' }) && ['floor', 'ceil', 'round', 'abs'].includes(method)) ||
+    (isIdentifier(object, { name: 'JSON' }) && method === 'stringify')
+  if (unaryStatic) validateArgumentCount(node, 1, 1, context)
+  if (
+    !unaryStatic &&
+    [
+      'toString',
+      'toLowerCase',
+      'toUpperCase',
+      'trim',
+      'reverse',
+      'upcase',
+      'downcase',
+      'stripHtml',
+      'urlEncode',
+      'first',
+      'last',
+      'size',
+      'uniq',
+      'compact',
+      'sum',
+      'floor',
+      'ceil',
+      'round',
+      'abs',
+    ].includes(method)
+  )
+    validateArgumentCount(node, 0, 0, context)
+  if (['some', 'find'].includes(method) && node.arguments.length > 1) validateArgumentCount(node, 1, 1, context)
+  if (['includes', 'prepend', 'remove'].includes(method)) validateArgumentCount(node, 1, 1, context)
+  if (['join', 'truncate', 'truncatewords'].includes(method)) validateArgumentCount(node, 0, 1, context)
   const fail = (message: string): never => {
     throw unsupportedExpression(node, message, context)
   }
@@ -26,6 +77,15 @@ export function validateLiquidCall(node: CallExpression, context?: ParsingContex
   if (['replace', 'replaceAll'].includes(method)) validateReplacement(node, method, fail)
   if (method === 'sort' && node.arguments.length)
     fail('JavaScript .sort() comparators are not supported in Liquid output. Use a Liquid sort filter with a property name.')
+}
+
+export function validateArgumentCount(node: CallExpression, min: number, max: number, context?: ParsingContext): void {
+  if (node.arguments.length < min || node.arguments.length > max || node.arguments.some((arg) => arg.type === 'SpreadElement'))
+    throw unsupportedExpression(
+      node,
+      `Liquid call requires ${min === max ? `exactly ${min}` : `${min} to ${max}`} plain argument(s); extra arguments and spreads are not supported.`,
+      context,
+    )
 }
 
 function validateBounds(node: CallExpression, method: string, fail: (message: string) => never): void {

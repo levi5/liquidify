@@ -2,8 +2,11 @@ import { test, expect } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
+import os from 'node:os'
 
-const example = path.resolve('resources/templates/theme')
+const example = process.env.STUDIO_UI_FIXTURE_ID
+  ? path.join(os.tmpdir(), `liquidify-studio-ui-${process.env.STUDIO_UI_FIXTURE_ID}`, 'theme')
+  : path.resolve('resources/templates/theme')
 const studioURL = `http://127.0.0.1:${process.env.STUDIO_UI_PORT ?? 4180}`
 function browserErrors(page) {
   const errors = []

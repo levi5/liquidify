@@ -109,6 +109,11 @@ jobs:
       - name: Validate example output snapshot and schemas
         run: node --test tests/example-output-snapshot.test.mjs
         timeout-minutes: 5
+      - name: Install verified Shopify CLI
+        run: npm install --global @shopify/cli@3.94.3
+      - name: Validate compiled example with Shopify Theme Check
+        run: pnpm test:example:theme-check
+        timeout-minutes: 3
       - name: Validate independently installed example theme
         run: pnpm test:example:installed
       - name: Install Chromium for example store UI tests

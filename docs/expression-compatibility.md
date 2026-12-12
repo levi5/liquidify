@@ -5,6 +5,59 @@ successful parse must not silently discard unsupported call arguments. Calls
 without a known translation now produce a diagnostic instead of emitting a raw
 JavaScript call into Liquid. React/DOM browser logic is a separate target.
 
+## Boolean values
+
+Comparisons (`==`, `===`, `!=`, `!==`, `<`, `<=`, `>`, `>=`) and negation
+(`!`) use Liquid conditional tags when rendered. Assignments and helper arguments
+materialize their result in a temporary boolean variable rather than emitting a
+comparison inside `assign` or `{{ ... }}`. Filtered comparison operands are
+assigned before the condition. This preserves the supported boolean result, not
+JavaScript's full cross-type coercion rules.
+
+## Write TSX, not Liquid strings
+
+Use normal supported JavaScript expressions for ordinary logic and string
+operations. Use imported, typed helpers for Shopify-specific formatting:
+
+```tsx
+import { t, money, date, structuredData, defaultErrors, raw } from 'liquidify'
+
+<h1>{product.title.toUpperCase()}</h1>
+<p>{money(product.price)}</p>
+<button aria-label={t('header.open_menu')}>{t('header.open_menu')}</button>
+<span>{date('now', '%Y')}</span>
+<script type="application/ld+json">{structuredData(product)}</script>
+<div role="alert">{raw(defaultErrors(form.errors))}</div>
+```
+
+The compiler generates the Liquid syntax; authors do not need to write pipes,
+tags or `{{ ... }}` for these operations. Shopify-specific helpers are not a
+promise of equivalent browser-side execution. `structuredData()` and
+`defaultErrors()` require Shopify rendering and throw if executed as ordinary
+JavaScript. HTML output remains escaped by default; `raw()` explicitly opts into
+trusted HTML, such as Shopify's generated form errors.
+
+### Literal strings and optional escape hatches
+
+JSX string expressions and constant template literals containing `|` are literal
+text, including in attributes. They are no longer inferred to be Liquid filters.
+For example, `{"AC | DC"}` renders `AC | DC`.
+
+Migrate existing implicit filter strings to a normal expression or typed helper:
+
+```tsx
+// Before: implicit filter string
+{"product.title | upcase"}
+
+// After: ordinary TSX
+{product.title.toUpperCase()}
+```
+
+Explicit `{{ ... }}` and `{% ... %}` strings remain deliberate Liquid escape
+hatches. Attribute output still receives HTML escaping. The legacy unquoted
+single-brace filter syntax with filter arguments remains supported through
+preprocessing; new TSX should prefer supported helper calls.
+
 ## String operations
 
 - `.slice(start)` explicitly supplies a length to Liquid, preserving the tail
@@ -31,3 +84,54 @@ equivalence. Unicode indexing, dynamic negative bounds, type coercion and other
 engine differences still require care. The differential tests exercise supported
 string cases by compiling TSX, rendering the generated Liquid and comparing the
 result with JavaScript, rather than only snapshotting generated code.
+
+## Array predicates and call arguments
+
+- `.some()` accepts a synchronous inline arrow with exactly one identifier
+  parameter. Its body must be an expression or a block containing only one
+  `return` with a value. Async callbacks, destructuring, index/array parameters
+  and additional statements are rejected rather than partially compiled.
+- Predicate calculations run inside each iteration, including nested `.some()`
+  loops. Conditions treat `nil`, `false`, `0` and `""` as falsy.
+- `.some()` and `.find()` do not accept `thisArg`; `.includes()` does not accept
+  `fromIndex`. `.toString(radix)`, JSON serialization options and extra arguments
+  to unary Math operations are rejected.
+- Calls cannot use spread arguments. Supported methods and helpers validate
+  argument counts instead of silently dropping extras. Helper option objects
+  reject spreads, methods and computed keys instead of omitting them.
+
+### Filtered arrays
+
+`.filter()` uses normal TSX predicates, including chained filters and
+`.filter(...).slice(...).map(...)`. Predicates accept one identifier parameter and
+either an expression or a block with a single return. Calculations depending on
+the item run inside the loop. Unsupported callbacks and extra arguments produce
+located diagnostics.
+
+The compiler builds a Liquid array with standard `for`, `if`, `slice` and `concat`
+operations, preserving object values, order and duplicate entries without
+`where_exp`. The source array is retained separately, so reassigning a filtered
+variable does not destroy the input during iteration. `.find()` assignments use
+the same supported predicate semantics as `.find()` expressions rather than
+unsupported expression filters.
+
+## Liquid variable names
+
+The Shopify Theme Check recommends `snake_case` for Liquid variables. The compiler
+normalizes local TSX bindings and generated temporaries to `snake_case` in the
+emitted Liquid, for example `className` becomes `class_name`. HTML attributes,
+object properties, string literals and `RenderSnippet` prop names keep their
+original spelling, so existing TSX and component contracts do not change. Name
+collisions are resolved with a numeric suffix instead of overwriting an existing
+binding.
+
+Destructured component props keep their public names. When a prop is renamed while
+destructuring (`({ headingText: title })`) or declares a default, the compiler
+emits explicit Liquid assignments at the top of the component, for example
+`{% assign title = headingText %}`. Generated bundle guards start with an explicit
+`false` assignment, which keeps Theme Check's `UndefinedObject` check satisfied
+without altering the rendered page.
+
+Generated loops inherit Shopify's iteration and collection-access limits. Use
+pagination where necessary; compilation does not make all shop products available
+in a single Liquid request.

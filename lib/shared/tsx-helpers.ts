@@ -45,4 +45,12 @@ export const weightWithUnit = (value: unknown): string => String(value ?? '')
 
 export const date = (value: unknown, format: string): string => `${String(value ?? '')} ${format}`
 
+export function structuredData(_value: unknown): string {
+  throw new Error('structuredData() requires Shopify Liquid rendering. Use it in a Liquid section or snippet.')
+}
+
+export function defaultErrors(_value: unknown): string {
+  throw new Error('defaultErrors() requires Shopify Liquid rendering. Use it in a Liquid section or snippet.')
+}
+
 export const linkTo = (url: string, text?: string): string => `${String(url ?? '')} ${text ? String(text) : ''}`.trim()

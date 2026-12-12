@@ -1,6 +1,6 @@
 'use sections'
 
-import { t, escape, money, json } from 'liquidify'
+import { t, escape, money, json, structuredData } from 'liquidify'
 import { RenderSnippet, Raw } from 'liquidify'
 import classNames from 'classnames'
 
@@ -120,7 +120,7 @@ export const ProductInfo = () => {
 				</div>
 			</div>
 
-			<script type='application/ld+json'>{'product | structured_data'}</script>
+			<script type='application/ld+json'>{structuredData(product)}</script>
 		</section>
 	)
 }

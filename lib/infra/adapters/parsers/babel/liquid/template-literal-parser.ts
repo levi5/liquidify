@@ -21,11 +21,7 @@ export class TemplateLiteralParser {
   }
 
   private constantTemplate(expr: TemplateLiteral): string {
-    const raw = expr.quasis.map((q) => q.value.raw).join('')
-    return _match(raw.includes('|'))
-      .with(true, () => raw)
-      .with(false, () => `"${raw}"`)
-      .exec() as string
+    return JSON.stringify(expr.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw).join(''))
   }
 
   private dynamicTemplate(expr: TemplateLiteral, context?: ParsingContext, renames?: Record<string, string>): string {
