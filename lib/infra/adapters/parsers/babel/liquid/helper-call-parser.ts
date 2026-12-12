@@ -1,5 +1,6 @@
 import {
   identifier,
+  isArrayExpression,
   isCallExpression,
   isIdentifier,
   isNumericLiteral,
@@ -27,6 +28,12 @@ export class HelperCallParser {
     if (RAW_HELPERS.has(name) || JSON_HELPERS.has(name)) validateArgumentCount(expr, 1, 1, context)
     const arg = (expr as CallExpression).arguments[0]
     if (arg === undefined || !hasNodeType(arg)) return null
+    if ((RAW_HELPERS.has(name) || JSON_HELPERS.has(name)) && (isObjectExpression(arg) || isArrayExpression(arg)))
+      throw unsupportedExpression(
+        expr,
+        `${name}() cannot serialize object or array literals because Liquid has no literal syntax. Render the properties directly or pass a Liquid value.`,
+        context,
+      )
     if (RAW_HELPERS.has(name)) {
       const inner = this.generate(arg as Expression, false, renames, context)
       return `${this.pendingOf(context)}{{ ${inner} }}`

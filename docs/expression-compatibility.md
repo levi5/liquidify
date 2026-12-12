@@ -74,6 +74,9 @@ preprocessing; new TSX should prefer supported helper calls.
   `$` substitution patterns are rejected.
 - `.split()` requires one literal separator. Implicit separators, limits and
   regular expressions are rejected.
+- `.at(index)` selects one array element or string character, including negative
+  indices that count from the end. An omitted index means `0`; an out-of-range
+  index renders empty, as JSX does for `undefined`.
 - `.startsWith()` and `.endsWith()` accept one string argument, including dynamic
   values. They compare the matching prefix or suffix with Liquid `slice` and
   `size`, so empty searches behave like JavaScript and a longer search is false.
@@ -86,6 +89,13 @@ preprocessing; new TSX should prefer supported helper calls.
   callbacks and an omitted separator (`","`, as in JavaScript) are supported.
   JSX callback values are rejected because joining rendered elements has no
   equivalent string result.
+- Array literals of scalar values can be rendered directly, concatenated like JSX
+  children, joined with `.join(...)`, checked with `.includes(...)` and indexed
+  with a constant `.at(...)`. Holes, spreads and nested object or array literals
+  are rejected, and other literal contexts require a real variable or array prop
+  because Liquid has no general array-literal syntax.
+- Object literals cannot be used as output and `json()`/`raw()` reject literal
+  objects and arrays. Pass a Liquid value or render individual properties instead.
 - JavaScript sort comparators and `.toFixed()` are not supported. Prefer explicit
   Liquid sorting and Shopify money helpers.
 - `Math.max()` and `Math.min()` accept exactly two plain arguments. Additional

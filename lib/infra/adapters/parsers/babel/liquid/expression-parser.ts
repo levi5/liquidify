@@ -34,6 +34,10 @@ import {
   isNullLiteral,
   isLogicalExpression,
   isBooleanLiteral,
+  isObjectExpression,
+  isArrayExpression,
+  isNumericLiteral,
+  type ArrayExpression,
 } from '@babel/types'
 import { _match, _try } from 'funcio'
 import { escapeHtml, escapedOutput, liquidJsonOutput } from '@shared/html'
@@ -216,7 +220,10 @@ export class ExpressionParser {
     const transpiled = _try
       .sync(() => this.compiler.transpileSync(raw, { loader: 'ts', format: 'esm', minify: false }))
       .match({
-        right: (result) => result.code.replace(/;\n$/, '').trim(),
+        right: (result) => {
+          const code = result.code.replace(/;\n$/, '').trim()
+          return code === '' ? raw : code
+        },
         left: () => raw,
       })
     if (this.transpileCache.size >= TRANSPILE_CACHE_LIMIT) {
@@ -228,6 +235,7 @@ export class ExpressionParser {
   }
 
   private normalizeNode(n: Node, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext, inJs = false): void {
+    this.guardArrayLiteral(n, inJs, context)
     this.applyRename(n, renames)
     this.foldOptional(n)
     this.stripConditionParens(n, inCondition)
@@ -236,6 +244,15 @@ export class ExpressionParser {
     this.normalizeUnary(n, renames, context)
     this.normalizeBinary(n, renames, context)
     this.normalizeMember(n, inJs)
+  }
+
+  private guardArrayLiteral(n: Node, inJs: boolean, context?: ParsingContext): void {
+    if (inJs || !isArrayExpression(n)) return
+    throw new ValidationError(
+      'Array literals are only supported as direct output, with .join() or with .includes(). Assign the values to a variable or pass an array prop.',
+      this.filePathOf(context),
+      this.errorLocation(n as unknown as CallExpression),
+    )
   }
 
   private stripConditionParens(n: Node, inCondition: boolean): void {
@@ -520,6 +537,7 @@ export class ExpressionParser {
       .with('endsWith', () => this.rewriteStringBoundary(n, 'endsWith', renames, context))
       .with('split', () => this.rewriteSplit(n, inCondition, renames, context))
       .with('slice', () => this.rewriteSlice(n, inCondition, renames, context))
+      .with('at', () => this.rewriteAt(n, renames, context))
       .with('concat', () => this.rewriteConcat(n, inCondition, renames, context))
       .with('reverse', () => this.rewriteNoArgFilter(n, 'reverse', inCondition, renames, context))
       .with('sort', () => this.rewriteNoArgFilter(n, 'sort', inCondition, renames, context))
@@ -575,6 +593,39 @@ export class ExpressionParser {
         this.rewriteSliceRange(n, objectCode, start, startNode as Expression, endNode as Expression, inCondition, renames, context),
       )
       .exec()
+  }
+
+  private rewriteAt(n: CallExpression, renames?: Record<string, string>, context?: ParsingContext): void {
+    if (context === undefined) throw unsupportedExpression(n, 'Liquid .at() requires a parsing context.', context)
+    const objectNode = (n.callee as { object: Expression }).object
+    if (isArrayExpression(objectNode)) {
+      const constant = this.constantIndex(n.arguments[0])
+      if (constant === null || !Number.isInteger(constant))
+        throw unsupportedExpression(n, 'Liquid .at() on an array literal requires a constant integer index.', context)
+      const codes = this.parseArrayItems(objectNode, renames, context)
+      const position = constant < 0 ? codes.length + constant : constant
+      const result = context.allocateName('at')
+      context.addPendingAssign(`{% assign ${result} = ${codes[position] ?? 'nil'} %}`)
+      Object.assign(n, identifier(result))
+      return
+    }
+    const objectCode = this.generateLiquidCode(objectNode, false, renames, context)
+    const indexNode = n.arguments[0] as Expression | undefined
+    const indexCode = _match(indexNode === undefined)
+      .with(true, () => '0')
+      .with(false, () => this.generateLiquidCode(indexNode as Expression, false, renames, context))
+      .exec() as string
+    const index = hoistPipedArg(indexCode, 'at_index', context)
+    const result = context.allocateName('at')
+    context.addPendingAssign(`{% assign ${result} = ${objectCode} | slice: ${index}, 1 | first %}`)
+    Object.assign(n, identifier(result))
+  }
+
+  private constantIndex(node?: CallExpression['arguments'][number]): number | null {
+    if (node === undefined) return 0
+    if (isNumericLiteral(node)) return node.value
+    if (isUnaryExpression(node) && node.operator === '-' && isNumericLiteral(node.argument)) return -node.argument.value
+    return null
   }
 
   private rewriteSubstring(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
@@ -795,6 +846,21 @@ export class ExpressionParser {
       Object.assign(n, identifier(this.loopParser.renderMapJoin(object, n, renames, context)))
       return
     }
+    if (isArrayExpression(object)) {
+      const codes = this.parseArrayItems(object, renames, context)
+      const separator = _match(n.arguments.length > 0)
+        .with(true, () =>
+          hoistPipedArg(this.generateLiquidCode(n.arguments[0] as Expression, inCondition, renames, context), 'join_separator', context),
+        )
+        .with(false, () => '","')
+        .exec() as string
+      const joined =
+        codes.length === 0
+          ? '""'
+          : codes.slice(1).reduce((code, part) => `${code} | append: ${separator} | append: ${part}`, codes[0] as string)
+      Object.assign(n, identifier(joined))
+      return
+    }
     const objectCode = this.generateLiquidCode(object, inCondition, renames, context)
     const argCode = _match(n.arguments.length > 0)
       .with(true, () =>
@@ -999,15 +1065,28 @@ export class ExpressionParser {
   }
 
   private rewriteIncludesValue(n: CallExpression, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): void {
-    if (inCondition) return
+    const objectNode = (n.callee as { object: Expression }).object
+    if (inCondition && !isArrayExpression(objectNode)) return
     if (context === undefined) throw unsupportedExpression(n, 'Liquid .includes() output requires a parsing context.', context)
-    const objectCode = this.generateLiquidCode((n.callee as { object: Expression }).object, false, renames, context)
     const searchCode = this.generateLiquidCode(n.arguments[0] as Expression, false, renames, context)
-    const object = hoistPipedArg(objectCode, 'includes_object', context)
     const search = hoistPipedArg(searchCode, 'includes_search', context)
     const varName = context.allocateName('includes')
+    const condition = _match(isArrayExpression(objectNode))
+      .with(true, () => {
+        const items = this.parseArrayItems(objectNode as ArrayExpression, renames, context)
+        return items.map((item) => `${search} == ${item}`).join(' or ')
+      })
+      .with(false, () => {
+        const objectCode = this.generateLiquidCode(objectNode, false, renames, context)
+        const object = hoistPipedArg(objectCode, 'includes_object', context)
+        return `${object} contains ${search}`
+      })
+      .exec() as string
     context.addPendingAssign(
-      `{% assign ${varName} = false %}\n{% if ${object} contains ${search} %}{% assign ${varName} = true %}{% endif %}`,
+      _match(condition === '')
+        .with(true, () => `{% assign ${varName} = false %}`)
+        .with(false, () => `{% assign ${varName} = false %}\n{% if ${condition} %}{% assign ${varName} = true %}{% endif %}`)
+        .exec() as string,
     )
     Object.assign(n, identifier(varName))
   }
@@ -1360,6 +1439,14 @@ export class ExpressionParser {
       .with(isTemplateLiteral(expr) && (expr as TemplateLiteral).expressions.length === 0, () =>
         this.parseConstantTemplate(expr as TemplateLiteral, context),
       )
+      .with(isObjectExpression(expr), () => {
+        throw new ValidationError(
+          'Object literals cannot be rendered as Liquid output. Render individual properties or use a Liquid helper.',
+          this.filePathOf(context),
+          this.errorLocation(expr as unknown as CallExpression),
+        )
+      })
+      .with(isArrayExpression(expr), () => this.parseArrayLiteral(expr as ArrayExpression, renames, context))
       .with(this.loopParser.isMapCallExpression(expr), () => this.loopParser.transformMap(expr as CallExpression, renames, context))
       .with(this.isConsoleCall(expr), () => `<script>${this.generateLiquidCode(expr, false, renames, context)}</script>`)
       .with(isBooleanExpression(expr), () => this.renderBooleanOutput(expr, renames, context))
@@ -1394,6 +1481,33 @@ export class ExpressionParser {
   private parseConstantTemplate(expr: TemplateLiteral, context?: ParsingContext): string {
     const quasi = expr.quasis[0].value
     return this.parseStringLiteral({ value: quasi.cooked ?? quasi.raw }, context)
+  }
+
+  private parseArrayLiteral(expr: ArrayExpression, renames?: Record<string, string>, context?: ParsingContext): string {
+    const codes = this.parseArrayItems(expr, renames, context)
+    if (codes.length === 0) return ''
+    const joined = codes.slice(1).reduce((code, part) => `${code} | append: ${part}`, codes[0] as string)
+    return `${this.getPendingAssigns(context)}${this.renderOutput(joined, context)}`
+  }
+
+  private parseArrayItems(expr: ArrayExpression, renames?: Record<string, string>, context?: ParsingContext): string[] {
+    const elements = expr.elements
+    const values = elements.filter((element): element is Expression => element !== null && element.type !== 'SpreadElement')
+    if (values.length !== elements.length)
+      throw new ValidationError(
+        'Array literals with holes or spread elements cannot be rendered as Liquid output.',
+        this.filePathOf(context),
+        this.errorLocation(expr as unknown as CallExpression),
+      )
+    return values.map((element) => {
+      if (isObjectExpression(element) || isArrayExpression(element))
+        throw new ValidationError(
+          'Nested object or array literals cannot be rendered as Liquid output.',
+          this.filePathOf(context),
+          this.errorLocation(element as unknown as CallExpression),
+        )
+      return hoistPipedArg(this.generateLiquidCode(element, false, renames, context), 'array_item', context)
+    })
   }
 
   private parseNilCoalescing(expr: LogicalExpression, renames?: Record<string, string>, context?: ParsingContext): string {

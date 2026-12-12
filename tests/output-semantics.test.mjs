@@ -6,7 +6,7 @@ import { compile } from '#dist/compiler.js'
 const engine = new Liquid({ strictFilters: true })
 
 async function probe(body) {
-  return compile(`"use snippets"; export default function Probe({ items, title, target, suffix }) { ${body} }`, {
+  return compile(`"use snippets"; export default function Probe({ items, title, target, suffix, value, index, separator }) { ${body} }`, {
     filename: 'Probe.tsx',
   })
 }
@@ -127,6 +127,60 @@ test('.startsWith() and .endsWith() match JavaScript for empty, longer and dynam
   ]
   for (const [expression, title, expected] of cases) {
     assert.equal(text(await render(`return <p>{${expression}}</p>`, { title, suffix: 'Big' })), String(expected), expression)
+  }
+})
+
+test('.at() matches JavaScript for arrays, strings, negative and dynamic indices', async () => {
+  const items = [{ title: 'First' }, { title: 'Second' }, { title: 'Third' }]
+  const cases = [
+    ['items.at(0).title', { items, title: 'Big Sale', index: 1 }, 'First'],
+    ['items.at(-1).title', { items, title: 'Big Sale', index: 1 }, 'Third'],
+    ['items.at(index).title', { items, title: 'Big Sale', index: 1 }, 'Second'],
+    ['items.at(9).title', { items, title: 'Big Sale', index: 1 }, ''],
+    ['title.at(0)', { items, title: 'Big Sale', index: 1 }, 'B'],
+    ['title.at(-1)', { items, title: 'Big Sale', index: 1 }, 'e'],
+    ['title.at()', { items, title: 'Big Sale', index: 1 }, 'B'],
+    ['["a", "b"].at(1)', { items, title: 'Big Sale', index: 1 }, 'b'],
+    ['["a", "b"].at(-1)', { items, title: 'Big Sale', index: 1 }, 'b'],
+    ['["a", "b"].at()', { items, title: 'Big Sale', index: 1 }, 'a'],
+  ]
+  for (const [expression, data, expected] of cases) {
+    assert.equal(text(await render(`return <p>{${expression}}</p>`, data)), expected, expression)
+  }
+})
+
+test('array literals render, join and check membership like JSX output', async () => {
+  assert.equal(await marked('["a", value, 3]', { value: 'b' }), 'ab3')
+  assert.equal(await marked('[]', {}), '')
+  assert.equal(await marked('["a", "b"].join("-")', {}), 'a-b')
+  assert.equal(await marked('["a", value].join(separator)', { value: 'b', separator: ' | ' }), 'a | b')
+  assert.equal(await marked('[].join(",")', {}), '')
+  assert.equal(await marked('["a", value].includes(value)', { value: 'a' }), 'true')
+  assert.equal(await marked('["a", value].includes("z")', { value: 'a' }), 'false')
+  assert.equal(await marked('[].includes("z")', {}), 'false')
+  assert.equal(text(await render('return <p>{["a", value].includes(value) ? "yes" : "no"}</p>', { value: 'a' })), 'yes')
+})
+
+test('negative numeric literals keep their value', async () => {
+  assert.equal(text(await render('return <p>{-1}</p>', {})), '-1')
+  assert.equal(text(await render('return <p>{0 - 1}</p>', {})), '-1')
+})
+
+test('unsupported literal contexts fail with located diagnostics instead of invalid Liquid', async () => {
+  for (const expression of [
+    '({ a: value })',
+    'json({ a: value })',
+    '["a", { b: value }]',
+    '[...items]',
+    '["a", "b"][0]',
+    '["a", "b"].at(index)',
+  ]) {
+    const result = await probe(`return <p>{${expression}}</p>`)
+    const diagnostic = result.diagnostics[0]
+    assert.ok(diagnostic, expression)
+    assert.equal(diagnostic.location.line, 1, expression)
+    assert.ok(diagnostic.location.column > 0, expression)
+    assert.equal(result.liquid, undefined, expression)
   }
 })
 
