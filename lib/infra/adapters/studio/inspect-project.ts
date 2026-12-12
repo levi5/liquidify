@@ -14,10 +14,11 @@ export async function inspectStudioProject(options: LiquidifyConfig): Promise<St
   try {
     result.project = await previewStudioProject({ ...options, force: true, plugins: [], react: { strictCsp: true } })
     for (const output of result.project.outputs ?? []) {
-      if (output.mappings) output.mappings = output.mappings.filter((mapping) => {
-        const node = result.nodes.find((item) => item.filename === mapping.source)
-        return node && !node.truncated && sha256Hex(node.content) === mapping.sourceHash
-      })
+      if (output.mappings)
+        output.mappings = output.mappings.filter((mapping) => {
+          const node = result.nodes.find((item) => item.filename === mapping.source)
+          return node && !node.truncated && sha256Hex(node.content) === mapping.sourceHash
+        })
     }
     result.diagnostics.push(...result.project.diagnostics)
   } catch (error) {

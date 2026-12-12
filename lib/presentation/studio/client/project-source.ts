@@ -6,7 +6,9 @@ let inspection: StudioInspectionResult | undefined
 let selected = ''
 let standalone = ''
 
-export function projectSourceSelected(): boolean { return Boolean(selected) }
+export function projectSourceSelected(): boolean {
+  return Boolean(selected)
+}
 
 export function setProjectInspection(result: StudioResponse): void {
   if (!result.data || !('nodes' in result.data)) return
@@ -47,26 +49,32 @@ export function projectCompileResponse(response: StudioResponse): StudioResponse
     const editor = get<HTMLTextAreaElement>('#source')
     editor.value = node.content
     editor.dispatchEvent(new Event('input'))
-    get('#project-source-note').textContent = `${node.truncated ? 'Source preview is truncated. ' : ''}Project file is read-only here. The build uses complete files on disk, including imports.`
+    get('#project-source-note').textContent =
+      `${node.truncated ? 'Source preview is truncated. ' : ''}Project file is read-only here. The build uses complete files on disk, including imports.`
   }
   const outputs = inspection?.project?.outputs?.filter((output) => output.sources.includes(selected) && !output.shared) ?? []
   const liquids = outputs.filter((output) => output.filename.endsWith('.liquid'))
   const exact = liquids.length === 1 && !liquids[0].truncated
-  const diagnostics = response.diagnostics.filter((diagnostic) => !(diagnostic.code === 'LQ_BUILD_WARNING' && diagnostic.phase === 'publish'))
+  const diagnostics = response.diagnostics.filter(
+    (diagnostic) => !(diagnostic.code === 'LQ_BUILD_WARNING' && diagnostic.phase === 'publish'),
+  )
   return {
     version: 1,
     operation: 'compile',
     status: response.status === 'success' && exact ? 'success' : 'error',
     diagnostics,
-    ...(exact ? {
-      data: {
-        liquid: liquids[0].content,
-        liquidMappings: liquids[0].mappings?.find((mapping) => mapping.source === selected)?.ranges ?? [],
-        assets: outputs.filter((output) => !output.filename.endsWith('.liquid') && !output.truncated)
-          .map((output) => ({ filename: output.filename, content: output.content })),
-        diagnostics,
-      },
-    } : {}),
+    ...(exact
+      ? {
+          data: {
+            liquid: liquids[0].content,
+            liquidMappings: liquids[0].mappings?.find((mapping) => mapping.source === selected)?.ranges ?? [],
+            assets: outputs
+              .filter((output) => !output.filename.endsWith('.liquid') && !output.truncated)
+              .map((output) => ({ filename: output.filename, content: output.content })),
+            diagnostics,
+          },
+        }
+      : {}),
   }
 }
 

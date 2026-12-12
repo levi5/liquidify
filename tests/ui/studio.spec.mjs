@@ -70,7 +70,9 @@ test('Studio navigates exact source mappings and invalidates them after edits', 
   }, source.indexOf('product.title') + 2)
   await expect(page.locator('#code-output mark')).toContainText('product.title')
   await page.locator('#code-output mark').click()
-  await expect.poll(() => page.locator('#source').evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe('product.title')
+  await expect
+    .poll(() => page.locator('#source').evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd)))
+    .toBe('product.title')
   await page.locator('#source').fill(source + ' ')
   await expect(page.locator('#mapping-status')).toContainText('Compile again')
 })
@@ -369,7 +371,11 @@ test('Studio stays black, remembers drafts, compiles and exports real reports', 
   await expect(page.locator('#source')).toHaveValue(draft)
   await page.getByRole('button', { name: 'Compile TSX', exact: true }).click()
   await standalone(page)
-  await page.locator('#source').fill('"use snippets"; export default function List() { return <ul>{collection.products.map(product => <li>{product.title}</li>)}</ul> }')
+  await page
+    .locator('#source')
+    .fill(
+      '"use snippets"; export default function List() { return <ul>{collection.products.map(product => <li>{product.title}</li>)}</ul> }',
+    )
   await page.getByRole('button', { name: 'Run operation' }).click()
   await expect(page.getByRole('status')).toContainText('Operation complete')
   await expect(page.locator('#code-output')).toContainText('for product')

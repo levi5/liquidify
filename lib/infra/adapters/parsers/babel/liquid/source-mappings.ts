@@ -31,10 +31,13 @@ export class LiquidMappingCollector {
         start = liquid.indexOf(output)
       }
       if (start < 0 || liquid.indexOf(output, start + 1) !== -1) continue
-      if (emissions.some((other) =>
-        (other.start !== emission.start || other.end !== emission.end) &&
-        (other.output === output || other.output.startsWith(output)),
-      )) continue
+      if (
+        emissions.some(
+          (other) =>
+            (other.start !== emission.start || other.end !== emission.end) && (other.output === output || other.output.startsWith(output)),
+        )
+      )
+        continue
       result.push({ source: { start: emission.start, end: emission.end }, liquid: { start, end: start + output.length } })
     }
     return result

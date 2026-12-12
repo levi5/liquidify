@@ -76,7 +76,9 @@ it('Inspector maps real project expressions to the generated Liquid with imports
     await fs.writeFile(path.join(config.componentsDir, 'Leaf.tsx'), source)
     const result = await inspectStudioProject(config)
     const output = result.project.outputs.find((file) => file.filename === 'out/snippets/leaf.liquid')
-    const mapping = output.mappings.find((item) => item.source === 'src/Leaf.tsx').ranges.find((item) => source.slice(item.source.start, item.source.end) === 'product.title')
+    const mapping = output.mappings
+      .find((item) => item.source === 'src/Leaf.tsx')
+      .ranges.find((item) => source.slice(item.source.start, item.source.end) === 'product.title')
     assert.ok(mapping)
     assert.match(output.content.slice(mapping.liquid.start, mapping.liquid.end), /product\.title/)
   })

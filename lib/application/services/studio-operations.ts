@@ -41,7 +41,12 @@ export class StudioOperations implements StudioExecutor {
 
   private compile(source: string) {
     this.ports.validateSource(source)
-    return this.ports.compile(source, { cwd: this.configuration.cwd, filename: 'StudioPreview.tsx', react: { strictCsp: true }, liquidMappings: true })
+    return this.ports.compile(source, {
+      cwd: this.configuration.cwd,
+      filename: 'StudioPreview.tsx',
+      react: { strictCsp: true },
+      liquidMappings: true,
+    })
   }
 
   private preview(force = false) {

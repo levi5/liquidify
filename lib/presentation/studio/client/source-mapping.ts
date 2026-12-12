@@ -8,7 +8,8 @@ let liquid = ''
 let sourceSnapshot = ''
 
 export function setSourceMappings(result?: StudioResponse): void {
-  const data = result?.operation === 'compile' && result.status === 'success' && result.data && 'assets' in result.data ? result.data : undefined
+  const data =
+    result?.operation === 'compile' && result.status === 'success' && result.data && 'assets' in result.data ? result.data : undefined
   mappings = data?.liquidMappings ?? []
   liquid = data?.liquid ?? ''
   sourceSnapshot = get<HTMLTextAreaElement>('#source').value
@@ -44,7 +45,7 @@ export function setSourceMappings(result?: StudioResponse): void {
 function smallest(position: number, side: 'source' | 'liquid'): LiquidSourceMapping | undefined {
   return mappings
     .filter((entry) => position >= entry[side].start && position < entry[side].end)
-    .sort((a, b) => (a[side].end - a[side].start) - (b[side].end - b[side].start))[0]
+    .sort((a, b) => a[side].end - a[side].start - (b[side].end - b[side].start))[0]
 }
 
 function show(mapping: LiquidSourceMapping): void {
@@ -86,16 +87,17 @@ export function initializeSourceMappings(): void {
     if (get('#code-output').querySelector('.mapping-highlight')) highlightInto(get('#code-output'), liquid, 'liquid')
     get('#mapping-status').textContent = 'Source changed. Compile again to update mappings.'
   })
-  for (const event of ['click', 'keyup']) source.addEventListener(event, () => {
-    if (source.value !== sourceSnapshot) return
-    const mapping = smallest(source.selectionStart, 'source')
-    if (mapping) show(mapping)
-    else if (get('#code-output').querySelector('.mapping-highlight')) {
-      highlightInto(get('#code-output'), liquid, 'liquid')
-      highlightInto(get('#source-highlight'), source.value, 'tsx')
-      get('#mapping-pair').hidden = true
-    }
-  })
+  for (const event of ['click', 'keyup'])
+    source.addEventListener(event, () => {
+      if (source.value !== sourceSnapshot) return
+      const mapping = smallest(source.selectionStart, 'source')
+      if (mapping) show(mapping)
+      else if (get('#code-output').querySelector('.mapping-highlight')) {
+        highlightInto(get('#code-output'), liquid, 'liquid')
+        highlightInto(get('#source-highlight'), source.value, 'tsx')
+        get('#mapping-pair').hidden = true
+      }
+    })
   get('#code-output').addEventListener('click', () => {
     if (!mappings.length || source.value !== sourceSnapshot) return
     const selection = window.getSelection()
