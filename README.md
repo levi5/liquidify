@@ -24,11 +24,11 @@
 ## 📦 Installation
 
 ```bash
-npm install liquidify@alpha
+npm install liquidify
 # or
-pnpm add liquidify@alpha
+pnpm add liquidify
 # or
-yarn add liquidify@alpha
+yarn add liquidify
 ```
 
 ---
