@@ -219,7 +219,9 @@ test('Studio compiles safely against the example workspace without layout breaks
   await expect(page.getByRole('status')).toContainText('Operation complete')
   await expect(page.locator('#code-output')).toContainText('product.title | escape')
   await expect(page.locator('#result-state')).toContainText('NO FILES WRITTEN')
-  await page.locator('#source').fill('"use snippets"; export default function Card() { return <p>{product.price.toFixed(product.precision)}</p> }')
+  await page
+    .locator('#source')
+    .fill('"use snippets"; export default function Card() { return <p>{product.price.toFixed(product.precision)}</p> }')
   await page.getByRole('button', { name: 'Run operation' }).click()
   await expect(page.locator('#diagnostics')).toContainText('LQ_UNSUPPORTED_EXPRESSION')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
