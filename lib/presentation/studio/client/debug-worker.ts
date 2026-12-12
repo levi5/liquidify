@@ -5,8 +5,6 @@ const scope = globalThis as unknown as {
 }
 
 scope.onmessage = (event) => {
-  // Dedicated workers receive messages through their owner's private channel;
-  // MessageEvent.origin is empty for these messages, unlike window.postMessage.
   const trace = createTraceEngine()
   void trace.engine.parseAndRender(event.data.liquid, event.data.context).then(
     (output) => scope.postMessage({ output, events: trace.events, truncated: trace.truncated() }),
