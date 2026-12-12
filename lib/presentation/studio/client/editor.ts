@@ -2,45 +2,13 @@ import { get } from '@presentation/studio/client/dom'
 import { highlightInto } from '@presentation/studio/client/highlight'
 import { storedPreference, savePreference } from '@presentation/studio/client/preferences'
 
-const examples: Record<string, string> = {
-  badge: `"use snippets"
-
-export default function ProductBadge() {
-  return (
-    <span className="product-badge">
-      {product.title}
-    </span>
-  )
-}`,
-  price: `"use snippets"
-
-export default function ProductPrice() {
-  return (
-    <div className="product-price">
-      <span>{money(product.price)}</span>
-      {product.available ? <span>In stock</span> : <span>Sold out</span>}
-    </div>
-  )
-}`,
-  list: `"use snippets"
-
-export default function CollectionList() {
-  return (
-    <ul>
-      {collection.products.map((product) => (
-        <li><a href={product.url}>{product.title}</a></li>
-      ))}
-    </ul>
-  )
-}`,
-}
-
 export function initializeEditor(project: string, run: () => void): void {
   const source = get<HTMLTextAreaElement>('#source')
   const highlight = get('#source-highlight')
   const key = `draft:${project}`
-  source.value = storedPreference(key) ?? examples.badge
+  source.value = storedPreference(key) ?? ''
   const save = () => {
+    if (source.readOnly) return
     get('#draft-state').textContent = savePreference(key, source.value) ? 'Draft saved locally' : 'Draft not saved · storage unavailable'
   }
   const paint = () => {
@@ -72,20 +40,6 @@ export function initializeEditor(project: string, run: () => void): void {
   position()
   source.addEventListener('input', save)
   save()
-  get<HTMLSelectElement>('#example').addEventListener('change', (event) => {
-    const select = event.currentTarget as HTMLSelectElement
-    if (!examples[select.value]) return
-    if (source.value.trim() && source.value !== examples.badge && !confirm('Replace the current draft with this example?')) {
-      select.value = ''
-      return
-    }
-    source.value = examples[select.value]
-    save()
-    paint()
-    position()
-    select.value = ''
-    source.focus()
-  })
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !document.querySelector('dialog[open]')) {
       event.preventDefault()
@@ -96,6 +50,7 @@ export function initializeEditor(project: string, run: () => void): void {
     if (event.key !== 'Tab' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
     event.preventDefault()
     source.setRangeText('  ', source.selectionStart, source.selectionEnd, 'end')
+    source.dispatchEvent(new Event('input'))
     save()
     paint()
     position()

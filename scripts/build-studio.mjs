@@ -20,3 +20,14 @@ await build({
   legalComments: 'none',
   tsconfig: 'tsconfig.lib.json',
 })
+await build({
+  absWorkingDir: root,
+  entryPoints: ['lib/presentation/studio/client/debug-worker.ts'],
+  outfile: path.join(destination, 'debug-worker.js'),
+  bundle: true,
+  minify: true,
+  platform: 'browser',
+  target: 'es2020',
+  legalComments: 'none',
+  tsconfig: 'tsconfig.lib.json',
+})

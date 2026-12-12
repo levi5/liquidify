@@ -24,7 +24,14 @@ to stop the server.
   standalone playground, it supports project imports, components and islands.
 - **Compile TSX** accepts standalone Liquid-only TSX and displays generated
   Liquid, assets and diagnostics. Imports, custom JSX components and client
-  directives are rejected. Generated scripts are displayed as text, never run.
+  directives are rejected in standalone mode. Project files load automatically;
+  when there is no standalone draft, the first project source is selected.
+  select a project TSX/JSX file to build the real project in memory with its
+  imports instead. Project source is read-only in this view; edit it on disk and
+  run again. The compiler-attributed Liquid output is shown when there is exactly
+  one complete direct Liquid output. Project mode does not provide source
+  mappings. Large source previews may be truncated; the build still reads the
+  complete file. Generated scripts are displayed as text, never run.
 - **Check project** compiles the selected theme in memory and displays output
   counts, diagnostics, phase timings and searchable rebuild explanations.
 - **Preview changes** additionally lists planned create/update/delete operations.
@@ -91,6 +98,48 @@ separate comparisons; the UI labels them accordingly.
 
 ## Workspace tools
 
+### Liquid simulation
+
+After compiling standalone TSX, place the cursor in a mapped expression to
+highlight its generated Liquid, or click a mapped Liquid range to select its
+source expression. Dynamic JSX attributes are highlighted as generated
+attributes, not necessarily just the Liquid expression inside them. Mappings are deliberately partial: repeated/ambiguous
+emissions are omitted and condition/loop mappings may cover only the opening
+Liquid tag. Editing the source invalidates them. They do not trace execution.
+The debugger's **Mapped expressions** list also lets you choose a mapping and
+inspect the exact TSX/Liquid pair; at most 200 entries are listed.
+
+In **Compile TSX**, compile a standalone component, then enter a JSON object in
+**Liquid simulation** and select **Render with context**. Change the values and
+render again to explore different cases. Editing the source invalidates the
+compiled result until it is compiled again. Output is shown as text, never run
+as HTML. The simulation runs in a disposable browser worker with a two-second
+timeout; the context is not sent to the server or saved.
+**Format JSON** validates and formats the current context without rendering it.
+
+The bundled LiquidJS engine is a local approximation, not Shopify. Shopify tags,
+filters, objects, snippets and platform behavior may be unsupported or differ;
+unknown filters and tags report errors. This is not a TSX runtime comparison or
+live breakpoint debugger. Verify results in a Shopify development theme.
+LiquidJS is already a development dependency and is bundled only into the
+Studio worker; it is not a new runtime dependency of the compiler.
+
+After rendering, **Execution trace** replays up to 200 actual LiquidJS tag and
+output events. Previous/Next shows the executed token, scope before and after,
+and output produced by that event, and highlights its generated Liquid range.
+Loop body events repeat for each iteration; non-executed branches do not produce
+body events. Block events appear after their children, when the block completes.
+Snapshots and event output are bounded; the original execution is not paused.
+The renderer adapter is isolated in `debug-trace.ts` because it wraps LiquidJS's
+renderer API, which can change in future versions. It must be tested when
+LiquidJS is upgraded.
+
+The interaction follows the replay, variable timeline and output tracing ideas
+described in the [DotLiquid debugger](https://dev.to/imdj/debug-dotliquid-templates-locally-with-the-vs-code-dotliquid-debugger-2eb3);
+scope/source navigation draws on [Firefox's mapped scopes](https://firefox-source-docs.mozilla.org/devtools-user/debugger/using_the_debugger_map_scopes_feature/index.html).
+Unlike those tools, this Studio trace does not yet provide breakpoints, stepping
+through TSX, full Shopify semantics, or filter-by-filter values.
+
 Studio uses a single black/dark appearance, independent of OS or previous browser
 theme preferences. There is no light mode or theme selector. The logo is the same
 asset used by the documentation site, bundled and served locally.
@@ -102,8 +151,7 @@ The editor keeps a local draft keyed to the selected project/source directory.
 Do not paste secrets into drafts. Browser storage is best-effort and may be
 unavailable in private/restricted browsing.
 
-Load a badge, price or collection-loop example from the editor toolbar. Replacing
-an edited draft asks for confirmation. Press **Ctrl+Enter** / **⌘+Enter** to run
+Press **Ctrl+Enter** / **⌘+Enter** to run
 the selected operation, or Tab in the editor to insert two spaces.
 
 **Copy Liquid** copies standalone output; **Export JSON** downloads the current

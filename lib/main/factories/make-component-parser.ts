@@ -11,6 +11,7 @@ import { ScriptGenerator } from '@adapters/parsers/babel/script/script-generator
 import { ModuleResolver } from '@adapters/fs/module-resolver'
 import { ReactComponentCompiler } from '@adapters/compilers/react/component-compiler'
 import { CssInjector } from '@adapters/compilers/react/runtime/css-injector'
+import type { LiquidMappingCollector } from '@adapters/parsers/babel/liquid/source-mappings'
 
 export interface ParserDependencies {
   fileSystem: IFileSystem
@@ -18,6 +19,7 @@ export interface ParserDependencies {
   logger: Logger
   projectRoot: string
   react?: { strictCsp?: boolean }
+  liquidMappings?: LiquidMappingCollector
 }
 
 export function makeComponentParser(dependencies: ParserDependencies) {
@@ -28,7 +30,7 @@ export function makeComponentParser(dependencies: ParserDependencies) {
     astParser,
     componentExtractor: new ComponentExtractor(),
     cssExtractor: new CSSImportExtractor(fileSystem, logger),
-    jsxConverter: new LiquidParser(compiler, fileSystem, logger),
+    jsxConverter: new LiquidParser(compiler, fileSystem, logger, {}, dependencies.liquidMappings),
     reactCompiler: new ReactComponentCompiler(compiler, new CssInjector(), react ?? {}, projectRoot, logger),
     schemaExtractor: new SchemaExtractor(fileSystem, resolver, logger),
     scriptGenerator: new ScriptGenerator(compiler),

@@ -39,7 +39,7 @@ export function initializeReportActions(): void {
     if (!data || !('liquid' in data) || !data.liquid) return
     const query = (event.currentTarget as HTMLInputElement).value
     const output = get('#code-output')
-    const source = formatCode(data.liquid, 'liquid')
+    const source = data.liquidMappings ? data.liquid : formatCode(data.liquid, 'liquid')
     let matches = 0
     if (query) {
       const normalized = source.toLowerCase()

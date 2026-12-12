@@ -693,6 +693,31 @@ export function highlightInto(target: Element, code: string, language: CodeLangu
   target.replaceChildren(highlightFragment(code, language, query))
 }
 
+export function highlightRangeInto(target: Element, code: string, language: CodeLanguage, start: number, end: number): HTMLElement {
+  const fragment = document.createDocumentFragment()
+  const mark = document.createElement('mark')
+  mark.className = 'mapping-highlight'
+  let offset = 0
+  let inserted = false
+  for (const token of tokenize(code, language)) {
+    const tokenEnd = offset + token.text.length
+    const left = Math.max(0, Math.min(token.text.length, start - offset))
+    const right = Math.max(0, Math.min(token.text.length, end - offset))
+    if (left) appendToken(fragment, { ...token, text: token.text.slice(0, left) }, '')
+    if (right > left) {
+      if (!inserted) {
+        fragment.appendChild(mark)
+        inserted = true
+      }
+      appendToken(mark, { ...token, text: token.text.slice(left, right) }, '')
+    }
+    if (right < token.text.length) appendToken(fragment, { ...token, text: token.text.slice(right) }, '')
+    offset = tokenEnd
+  }
+  target.replaceChildren(fragment)
+  return mark
+}
+
 export function highlightLines(
   code: string,
   language: CodeLanguage = 'text',

@@ -28,6 +28,15 @@ Options include `cwd`, `filename`, `react.strictCsp`, `logger`, `signal`, `mode`
 (`development` or `production`) and `sourcemap` (inline JavaScript maps).
 Source input is limited to 5 MiB.
 
+For standalone tooling, `liquidMappings: true` requests optional
+`result.liquidMappings`. Each entry contains `source` and `liquid` ranges with
+zero-based, end-exclusive UTF-16 offsets into the exact input and output strings.
+These are partial mappings from actual parser emissions, not a standard source
+map: duplicated/ambiguous or reformatted emissions are omitted. For conditions
+and loops, the Liquid range may cover only the opening tag. Imports or Liquid
+syntax requiring preprocessing disable mappings for the file. An empty list does
+not mean there were no transformations. This option does not alter Liquid output.
+
 This is a single-component API, not a replacement for project discovery. Use a
 project builder when components reference other registered React islands.
 Shared runtime injection and global aggregate management belong to project builds.

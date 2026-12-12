@@ -20,7 +20,7 @@ export function createStudioSession(cwd: string, configPath?: string) {
         title: 'Theme inspector',
         description: 'Explore real sources, generated files and dependency impact. Replacements are simulated, never applied.',
       },
-      { id: 'compile', title: 'Compile TSX', description: 'Explore a standalone Liquid component. No imports or scripts are executed.' },
+      { id: 'compile', title: 'Compile TSX', description: 'Compile standalone TSX or inspect a project file with its imports. No files are written.' },
       { id: 'check', title: 'Check project', description: 'Compile and validate the selected project without writing files.' },
       { id: 'preview', title: 'Preview changes', description: 'Inspect planned file creation, updates and removal before a build.' },
       {
