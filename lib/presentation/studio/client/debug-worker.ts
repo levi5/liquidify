@@ -4,16 +4,9 @@ const scope = globalThis as unknown as {
   postMessage: (message: { output?: string; error?: string; events?: TraceEvent[]; truncated?: boolean }) => void
 }
 
-const trustedOrigins = new Set<string>()
-if (typeof globalThis.location?.origin === 'string' && globalThis.location.origin.length > 0) {
-  trustedOrigins.add(globalThis.location.origin)
-}
-
 scope.onmessage = (event) => {
-  if (typeof event.origin !== 'string' || event.origin.length === 0 || !trustedOrigins.has(event.origin)) {
-    return
-  }
-
+  // Dedicated workers receive messages through their owner's private channel;
+  // MessageEvent.origin is empty for these messages, unlike window.postMessage.
   const trace = createTraceEngine()
   void trace.engine.parseAndRender(event.data.liquid, event.data.context).then(
     (output) => scope.postMessage({ output, events: trace.events, truncated: trace.truncated() }),
