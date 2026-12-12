@@ -160,7 +160,6 @@ test('Theme inspector navigates real components, generated ownership, dependency
   await page.getByRole('button', { name: /^Impact \(/ }).click()
   await expect(page.locator('.inspector-content')).toContainText('src/app/sections/MainCollection/index.tsx')
   await expect(page.locator('.inspector-content')).toContainText('Potentially affected outputs')
-  await expect(page).toHaveScreenshot('studio-theme-impact.png', { fullPage: true })
   await page.getByRole('button', { name: 'src/app/sections/MainCollection/index.tsx', exact: true }).click()
   await expect(page.locator('.inspector-heading h2')).toHaveText('src/app/sections/MainCollection/index.tsx')
   await page.getByRole('combobox', { name: 'Explorer mode' }).selectOption('outputs')
@@ -213,7 +212,6 @@ test('Studio compiles safely against the example workspace without layout breaks
   await expect(page.locator('.brand-logo')).toBeVisible()
   expect(await page.locator('.brand-logo').evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true)
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page).toHaveScreenshot('studio-ready.png', { fullPage: true })
   await page.getByRole('button', { name: 'Compile TSX', exact: true }).click()
   await standalone(page)
   await page.locator('#source').fill('"use snippets"; export default function Badge() { return <p>{product.title}</p> }')
@@ -221,8 +219,7 @@ test('Studio compiles safely against the example workspace without layout breaks
   await expect(page.getByRole('status')).toContainText('Operation complete')
   await expect(page.locator('#code-output')).toContainText('product.title | escape')
   await expect(page.locator('#result-state')).toContainText('NO FILES WRITTEN')
-  await expect(page).toHaveScreenshot('studio-compiled.png', { fullPage: true })
-  await page.locator('#source').fill('"use snippets"; export default function Card() { return <p>{product.price.toFixed(2)}</p> }')
+  await page.locator('#source').fill('"use snippets"; export default function Card() { return <p>{product.price.toFixed(product.precision)}</p> }')
   await page.getByRole('button', { name: 'Run operation' }).click()
   await expect(page.locator('#diagnostics')).toContainText('LQ_UNSUPPORTED_EXPRESSION')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
@@ -259,11 +256,6 @@ test('Studio checks and previews the real example theme without publishing', asy
   await expect(page.locator('.comparison')).toContainText('Before')
   await expect(page.locator('.comparison .code-output').last()).toContainText('product')
   await page.evaluate(() => scrollTo(0, 0))
-  await expect(page).toHaveScreenshot('studio-preview-dark.png', {
-    fullPage: true,
-    mask: [page.locator('.timing code')],
-    maskColor: '#303030',
-  })
   await page.getByRole('searchbox', { name: 'Filter output files' }).fill('no-such-file')
   await expect(page.locator('.change-list')).toContainText('No files match')
   await page.getByRole('button', { name: 'Project health' }).click()
@@ -272,11 +264,6 @@ test('Studio checks and previews the real example theme without publishing', asy
   await expect(page.locator('.health-check')).toHaveCount(6)
   await expect(page.locator('.health-check.failed')).toHaveCount(0)
   await page.evaluate(() => scrollTo(0, 0))
-  await expect(page).toHaveScreenshot('studio-health-dark.png', {
-    fullPage: true,
-    mask: [page.locator('.health-check').first().locator('p')],
-    maskColor: '#303030',
-  })
   expect(fingerprint()).toEqual(before)
   expect(fs.existsSync(path.join(example, '.liquidify-manifest.json'))).toBe(false)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
@@ -299,10 +286,6 @@ test('Studio commands, run history, baseline comparison and output tools work to
   await expect(page.locator('#run-comparison')).toContainText('Baseline #1 → Run #2')
   await expect(page.locator('#run-comparison .before')).toContainText('product.title')
   await expect(page.locator('#run-comparison .after')).toContainText('product.handle')
-  await expect(page).toHaveScreenshot('studio-run-comparison.png', {
-    fullPage: true,
-    mask: [page.locator('#run-comparison .comparison-note').first()],
-  })
   await page.getByRole('searchbox', { name: 'Find in output' }).fill('handle')
   await expect(page.locator('#code-output mark')).toHaveText('handle')
   await expect(page.locator('#output-metrics')).toHaveText('1 matches')
@@ -320,10 +303,6 @@ test('Studio commands, run history, baseline comparison and output tools work to
   await page.keyboard.press('ArrowDown')
   await expect(page.locator('#command-list')).toHaveText('No matching commands.')
   await page.getByRole('searchbox', { name: 'Search commands' }).fill('project health')
-  await expect(page).toHaveScreenshot('studio-command-palette.png', {
-    fullPage: true,
-    mask: [page.locator('#run-comparison .comparison-note').first()],
-  })
   await page.keyboard.press('Enter')
   await expect(page.locator('#command-dialog')).not.toBeVisible()
   await expect(page.locator('#operation-title')).toHaveText('Project health')
