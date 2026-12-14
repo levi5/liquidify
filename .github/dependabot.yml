@@ -17,3 +17,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      babel:
+        patterns: ['@babel/*']
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '@babel/generator'
+        versions: ['>=8.0.0']
+      - dependency-name: 'funcio'
+        versions: ['>=0.2.0']
