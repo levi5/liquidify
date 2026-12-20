@@ -52,7 +52,7 @@ importers:
         version: 5.7.0(react@19.3.1)
       swiper:
         specifier: ^14.3.0
-        version: 14.3.0
+        version: 14.5.0
     devDependencies:
       '@babel/core':
         specifier: ^7.29.7
@@ -1221,8 +1221,8 @@ packages:
     resolution: {integrity: sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w==}
     engines: {node: '>=12'}
 
-  swiper@14.3.0:
-    resolution: {integrity: sha512-qw0Xv1+sylM8KCQxWxV2iYAK2G6XjFGPZ/8F1baEsY8DK4A3sTnLx6jUJ0G71rDbVQ05JHMWkcWmJ5NvlxZO0w==}
+  swiper@14.5.0:
+    resolution: {integrity: sha512-d4fR/Dj27KfLksSpz9/Ji2PdZJZZPTLBP83vZGHfJEDuWBt8EPXMpy9aM7KEEE+oSWR7T2i7lfrgJMdaox8WSg==}
     engines: {node: '>= 4.7.0'}
 
   tinyglobby@0.2.17:
@@ -2246,7 +2246,7 @@ snapshots:
     dependencies:
       ansi-regex: 6.6.0
 
-  swiper@14.3.0: {}
+  swiper@14.5.0: {}
 
   tinyglobby@0.2.17:
     dependencies:
