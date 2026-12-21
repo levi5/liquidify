@@ -5,8 +5,6 @@ const scope = globalThis as unknown as {
 }
 
 scope.onmessage = (event) => {
-  // A dedicated worker only receives messages from its owning document, where
-  // the event carries an empty origin and a null source.
   if (event.origin !== '' || event.source !== null) return
   const trace = createTraceEngine()
   void trace.engine.parseAndRender(event.data.liquid, event.data.context).then(
