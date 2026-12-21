@@ -57,7 +57,7 @@ test('doctor does not execute configured plugins', (context) => {
 
 test('generate creates valid components and never overwrites existing source', (context) => {
   const directory = createProject(context)
-  for (const kind of ['section', 'snippet', 'island']) {
+  for (const kind of ['section', 'block', 'snippet', 'island']) {
     const name = `Example${kind[0].toUpperCase()}${kind.slice(1)}`
     const result = run(directory, ['generate', kind, name, '--json'])
     assert.equal(result.status, 0, result.stderr)
