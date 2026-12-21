@@ -1,6 +1,6 @@
 # Liquidify 🚀
 
-> **Status:** Alpha — `v1.1.0-alpha.5`
+> **Status:** Alpha — `v1.1.0-alpha.6`
 
 **Liquidify** is an advanced compiler that transforms **JSX/TSX** components into **Shopify Liquid** code, powered by Babel and esbuild. Write your Shopify theme sections and snippets using React-like syntax and let Liquidify compile them into production-ready `.liquid` files.
 
@@ -74,7 +74,7 @@ Create a `liquidify.config.json` at the root of your Shopify theme project:
 | `componentsDir` | `src/components` | Directory where your TSX/JSX components live |
 | `output`        | `liquidify`      | Output directory (your Shopify theme root)   |
 | `force`         | `false`          | Overwrite unmanaged output files             |
-| `react`         | `{strictCsp:true}` | React runtime options (`strictCsp`)        |
+| `react`         | `{strictCsp:true}` | React runtime options (`strictCsp`, `islandCss`) |
 
 ---
 
@@ -101,6 +101,7 @@ npx liquidify doctor
 
 # Generate a component or validate compiled Liquid with installed Shopify CLI
 npx liquidify generate section ProductHero
+npx liquidify generate block PriceBadge
 npx liquidify theme-check
 ```
 
@@ -110,12 +111,29 @@ npx liquidify theme-check
 
 Directives are string literals placed at the top of your component file to tell Liquidify how to compile it.
 
-| Directive        | Output                           | Description                                    |
-|------------------|----------------------------------|------------------------------------------------|
-| `"use react"`    | Liquid + React Island JS bundle  | Interactive React component embedded in Liquid |
-| `"use dom"`      | Liquid + plain JS bundle         | Vanilla JS component compiled via esbuild      |
-| `"use snippets"` | Liquid snippet                   | Reusable Liquid snippet (no JS)                |
-| `"use script"`   | Plain JS bundle only             | Script-only file (no Liquid output)            |
+### Compilation mode
+
+| Directive         | Output                           | Description                                       |
+|-------------------|----------------------------------|---------------------------------------------------|
+| `"use react"`     | Liquid + React Island JS bundle  | Interactive React component embedded in Liquid    |
+| `"use react(#id)"`| Liquid + React Island JS bundle  | Same, with an explicit island root id             |
+| `"use dom"`       | Liquid + plain JS bundle         | Vanilla JS component compiled via esbuild         |
+| `"use dom:global"`| Liquid + plain JS bundle         | Vanilla JS evaluated in global scope              |
+| `"use script"`    | Plain JS bundle only             | Script-only file (no Liquid output)               |
+
+### Shopify theme folder
+
+These select the destination folder inside the theme. Without one, the component is
+compiled into `sections/`. They combine with `"use dom"`/`"use script"`, but not with
+`"use react"`: React code is rejected in `sections/`, `blocks/` and `snippets/`, so
+islands live in their own source folder (for example `src/components/islands/`) and
+are rendered from a section.
+
+| Directive        | Output folder | Description                                     |
+|------------------|---------------|-------------------------------------------------|
+| `"use sections"` | `sections/`   | Shopify section (default)                        |
+| `"use blocks"`   | `blocks/`     | Shopify theme block                              |
+| `"use snippets"` | `snippets/`   | Reusable Liquid snippet (no JS)                  |
 
 ---
 
@@ -269,7 +287,7 @@ Commands:
   build           Compile the project (default)
   check           Validate without writing output
   doctor          Diagnose environment and configuration
-  generate <kind> <name>  Create a section, snippet or island
+  generate <kind> <name>  Create a section, block, snippet or island
   theme-check     Validate compiled output with installed Shopify CLI
 
 Options:
