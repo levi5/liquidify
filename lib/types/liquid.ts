@@ -2,12 +2,15 @@ export interface JSXResult {
   html: string
   blocksSchema: { type: string }[]
   scriptAssets?: string[]
+  cssAssets?: string[]
 }
 
 export type ReactComponentConfig = {
   rootId: string
   script: string
   scriptAssets?: string[]
+  cssAssets?: string[]
+  hasCss?: boolean
   mode?: string
 }
 

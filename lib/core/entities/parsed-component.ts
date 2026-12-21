@@ -12,6 +12,8 @@ export interface ParsedComponent {
   scriptAssets?: string[]
   mode?: ComponentMode
   css?: string
+  cssAsset?: string
+  cssAssets?: string[]
   globalCss?: string
   hasUncoveredJs?: boolean
   hasJsLogic?: boolean

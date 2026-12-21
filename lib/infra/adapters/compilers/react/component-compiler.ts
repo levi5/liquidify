@@ -4,6 +4,7 @@ import { promises as fsPromises } from 'node:fs'
 import { readReactTemplate } from '@adapters/compilers/react/runtime/template-loader'
 import type { Compiler, BuildResult } from '@core/protocols/compiler'
 import type { ComponentMetadataType } from '@liquidify-types/component'
+import type { IslandCssStrategy } from '@core/entities/config'
 import type { CssInjector } from '@adapters/compilers/react/runtime/css-injector'
 import type { Logger } from '@shared/logger'
 import { escapeHtml } from '@shared/html'
@@ -26,13 +27,14 @@ export interface ReactBuildResult {
   assetName: string
   script: string
   css?: string
+  cssAsset?: string
 }
 
 export class ReactComponentCompiler {
   constructor(
     private readonly compiler: Compiler,
     private readonly cssInjector: CssInjector,
-    private readonly options: { strictCsp?: boolean },
+    private readonly options: { strictCsp?: boolean; islandCss?: IslandCssStrategy },
     private readonly projectRoot: string,
     private readonly logger: Logger,
   ) {}
@@ -190,7 +192,11 @@ export class ReactComponentCompiler {
 
   private assemble(result: BuildResult, rootId: string, componentName: string): ReactBuildResult {
     const built = this.processBuildResult(result)
-    const finalScript = this.appendCssInjection(built.script, built.css, rootId, componentName)
+    const extractsCss = this.options.islandCss === 'asset'
+    const finalScript = _match(extractsCss)
+      .with(true, () => built.script)
+      .with(false, () => this.appendCssInjection(built.script, built.css, rootId, componentName))
+      .exec() as string
     const template = _match(rootId === '')
       .with(true, () => 'island.html')
       .with(false, () => 'root.html')
@@ -202,7 +208,11 @@ export class ReactComponentCompiler {
     const html = readReactTemplate(template)
       .trim()
       .replace('__VALUE__', () => escapeHtml(label))
-    return { html, assetName: `${componentName}.js`, script: finalScript, css: '' }
+    const cssAsset = _match(extractsCss && Boolean(built.css.trim()))
+      .with(true, () => built.css)
+      .with(false, () => '')
+      .exec() as string
+    return { html, assetName: `${componentName}.js`, script: finalScript, css: '', cssAsset }
   }
 
   private getContextBridgeScript(): string {

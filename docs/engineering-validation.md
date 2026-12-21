@@ -91,6 +91,24 @@ reports, diagnostic metadata and explanation/profile CLI output are covered by
 16 focused regression tests. Parser call validation and CLI report/help
 formatting were extracted into small modules.
 
+## React island stylesheets
+
+`react.islandCss` adds an `asset` strategy that writes an island's imported CSS to
+`assets/<island>.css` and links it with `stylesheet_tag` from the template that
+loads the island's bundle, reusing the existing transitive script closure instead of
+a separate graph. The default stays `inline-js`, so generated output is unchanged
+unless the option is set; the byte-stable example snapshot passes without updating
+its baseline.
+
+Local validation on Node 24.21.0 recorded 442 passing ordinary tests (six of them
+covering this option), passing library/runtime/theme typechecks, the independently
+installed theme scenario, the example browser scenario in legacy and strict CSP
+modes, and 36 passing Studio/example UI checks without updated screenshots.
+Building the shipped theme in both strategies and running the installed Shopify
+Theme Check reported 60 files inspected with no offenses in each.
+Per-island extraction duplicates a rule shared by two islands into both files, in
+the same way their shared JavaScript is already duplicated between bundles.
+
 ## Not completed by this iteration
 
 These items require further implementation/validation and must not be described

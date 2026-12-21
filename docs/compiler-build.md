@@ -20,6 +20,42 @@ await builder.dispose()
 See [the compiler API](compiler-api.md), [CLI workflows](cli-workflows.md) and
 [engineering validation and remaining work](engineering-validation.md).
 
+## React island stylesheets
+
+`react.islandCss` selects where the CSS imported by a `"use react"` component ends up.
+
+| Value | Output |
+| --- | --- |
+| `inline-js` (default) | The CSS is bundled into the island's JavaScript and applied at runtime through `window.__react_css_inject__`. |
+| `asset` | The CSS is written to `assets/<island>.css` and the consuming section, block or snippet links it with `{{ '<island>.css' \| asset_url \| stylesheet_tag }}`. |
+
+```json
+{
+  "react": { "islandCss": "asset" }
+}
+```
+
+With `asset`, the tag is emitted before the markup, so the stylesheet is requested
+before the island renders instead of after its script executes. The browser can
+cache it separately from the bundle, and the strategy does not depend on
+`style-src 'unsafe-inline'`.
+
+Which stylesheets a template links is derived from the island bundles it already
+loads: the same transitive closure that emits `<script>` tags. A section that
+renders an island through a snippet therefore links the island's CSS from the
+snippet that renders it. Nested islands bundled into a parent contribute their CSS
+to the parent's file, so a rule shared by two islands is written into both files,
+exactly as shared JavaScript is duplicated between bundles today.
+
+The default is not expected to stay `inline-js` forever; see
+[island CSS rollout](island-css-rollout.md) for the staged plan.
+
+Removing the CSS import, or the component, deletes the generated `.css` through the
+ordinary manifest cleanup. An island whose bundle is not referenced by any template
+does not get a stylesheet tag either; with `inline-js` its CSS would have travelled
+inside a bundle nothing loads, so in both strategies such a component applies no
+styles.
+
 ## Generated outputs and cleanup
 
 Each completed build records the generated files in `.liquidify-manifest.json`, inside the output folder. Keep this file locally between builds; it must not be published to the theme nor versioned.

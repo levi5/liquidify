@@ -49,6 +49,7 @@ export async function compile(source: string, options: CompileOptions = {}): Pro
     if (options.liquidMappings)
       result.liquidMappings = mappingCollector && result.liquid ? mappingCollector.resolve(source, result.liquid) : []
     if (component.hasScript && component.script) result.assets.push({ filename: `${basename}.js`, content: component.script })
+    if (component.cssAsset) result.assets.push({ filename: `${basename}.css`, content: component.cssAsset })
     if (component.globalCss) result.assets.push({ filename: 'global.css', content: component.globalCss })
   } catch (error) {
     result.diagnostics.push(errorDiagnostic(error, source))

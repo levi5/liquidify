@@ -14,6 +14,11 @@ In `liquidify.config.json`:
 
 `strictCsp` is already `true` by default. The runtime does not turn code written in HTML attributes into functions with `new Function`. JSX functions, `addEventListener` and registered actions keep working. This option does not install the store's CSP policy: JS files still need to be allowed by origin or nonce.
 
+An island's imported CSS is injected by its bundle at runtime. Under a policy without
+`style-src 'unsafe-inline'`, set `react.islandCss` to `"asset"` so the stylesheet is
+served from `assets/` and linked with `stylesheet_tag` instead. See
+[React island stylesheets](compiler-build.md#react-island-stylesheets).
+
 ## 1. Events in the React component
 
 ```tsx

@@ -147,6 +147,7 @@ function scriptTag(scriptFile: string): string {
 export function buildLiquidContent(component: ParsedComponent, fileName: string): string {
   return [
     assignmentsHead(component),
+    stylesheetsSection(component),
     formatHtml(component.html),
     scriptsSection(component, fileName),
     schemaSection(component),
@@ -159,6 +160,18 @@ function assignmentsHead(component: ParsedComponent): string {
   return _match(assignments.length > 0)
     .with(true, () => `${assignments.join('\n')}\n\n`)
     .with(false, () => '')
+    .exec() as string
+}
+
+function stylesheetTag(cssFile: string): string {
+  return `{{ '${cssFile}' | asset_url | stylesheet_tag }}\n`
+}
+
+function stylesheetsSection(component: ParsedComponent): string {
+  const assets = component.cssAssets ?? []
+  return _match(assets.length === 0)
+    .with(true, () => '')
+    .with(false, () => `${assets.map(stylesheetTag).join('')}\n`)
     .exec() as string
 }
 

@@ -1,10 +1,11 @@
 import type { Diagnostic } from '@core/entities/build-result'
+import type { LiquidifyConfig } from '@core/entities/config'
 import type { Logger } from '@shared/logger'
 
 export interface CompileOptions {
   filename?: string
   cwd?: string
-  react?: { strictCsp?: boolean }
+  react?: LiquidifyConfig['react']
   logger?: Logger
   signal?: AbortSignal
   mode?: 'development' | 'production'
