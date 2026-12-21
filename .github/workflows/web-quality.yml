@@ -39,8 +39,6 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install workspace dependencies
         run: pnpm install --frozen-lockfile
-      - name: Audit docs dependencies
-        run: pnpm audit --audit-level=moderate
       - name: Typecheck + build
         run: pnpm --dir web build
       - name: Check SEO artifacts

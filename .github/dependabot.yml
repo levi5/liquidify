@@ -22,7 +22,7 @@ updates:
         patterns: ['@babel/*']
         update-types: [minor, patch]
     ignore:
-      - dependency-name: '@babel/generator'
-        versions: ['>=8.0.0']
+      - dependency-name: '@babel/*'
+        update-types: ['version-update:semver-major']
       - dependency-name: 'funcio'
         versions: ['>=0.2.0']

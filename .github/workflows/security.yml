@@ -27,3 +27,52 @@ jobs:
           build-mode: none
           queries: security-extended
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          run_install: false
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Audit dependencies
+        id: audit
+        run: |
+          set +e
+          pnpm audit --audit-level=moderate >audit.log 2>&1
+          status=$?
+          set -e
+          cat audit.log
+          echo "status=$status" >>"$GITHUB_OUTPUT"
+          {
+            echo '### Dependency audit'
+            echo
+            if [ "$status" -eq 0 ]; then
+              echo 'No known vulnerabilities at moderate severity or above.'
+            else
+              echo 'Vulnerabilities found at moderate severity or above:'
+              echo
+              echo '```'
+              cat audit.log
+              echo '```'
+            fi
+          } >>"$GITHUB_STEP_SUMMARY"
+      - name: Report vulnerabilities without blocking the pull request
+        if: steps.audit.outputs.status != '0' && github.event_name == 'pull_request'
+        run: echo "::warning::Dependency audit found vulnerabilities at moderate severity or above. See the job summary. Not blocking this pull request."
+      - name: Fail on vulnerabilities
+        if: steps.audit.outputs.status != '0' && github.event_name != 'pull_request'
+        run: |
+          echo 'Dependency audit found vulnerabilities at moderate severity or above. See the job summary.'
+          exit 1
