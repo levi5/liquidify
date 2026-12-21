@@ -1,5 +1,6 @@
 import type { OutputManifest } from '@adapters/generators/liquid/output-manifest'
 import { buildLiquidContent } from '@adapters/generators/liquid/liquid-content'
+import { IslandStylesheetWriter } from '@adapters/generators/liquid/island-stylesheet'
 import { join, resolve, relative, isAbsolute } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { _match, _try, _Array } from 'funcio'
@@ -15,6 +16,7 @@ import type { Logger } from '@shared/logger'
 
 export class LiquidFileSystemGenerator implements IGenerator {
   private readonly options: ResolvedGeneratorOptions
+  private readonly islandStylesheets: IslandStylesheetWriter
   private inBuild = false
   private pendingTouch = false
   private writeChain: Promise<unknown> = Promise.resolve()
@@ -37,6 +39,14 @@ export class LiquidFileSystemGenerator implements IGenerator {
       assetsDir: options.assetsDir || join(options.outputDir, 'assets'),
       force: options.force,
     }
+    this.islandStylesheets = new IslandStylesheetWriter({
+      assetsDir: this.options.assetsDir,
+      outputDir: this.options.outputDir,
+      assertSafePath: (file, root) => this.fileSystem.assertSafePath?.(file, root),
+      exists: (file) => this.fileSystem.exists(file),
+      write: (file, content, sourcePath) => this.writeOutput(file, content, sourcePath),
+      report: (file) => this.reportScriptFile(file),
+    })
   }
 
   public async beginBuild(files: string[], changed: Set<string>): Promise<void> {
@@ -94,6 +104,7 @@ export class LiquidFileSystemGenerator implements IGenerator {
       .with(false, () => undefined)
       .exec()
     const scriptGenerated = await this.handleScripts(component, fileName, effectiveSource)
+    await this.islandStylesheets.write(component, fileName, effectiveSource)
     await this.recordContributions(component, fileName, scriptGenerated, effectiveSource)
     await this.markTouched()
   }

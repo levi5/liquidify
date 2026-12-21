@@ -10,6 +10,7 @@ import { SchemaExtractor } from '@adapters/parsers/babel/schema/schema-extractor
 import { ScriptGenerator } from '@adapters/parsers/babel/script/script-generator'
 import { ModuleResolver } from '@adapters/fs/module-resolver'
 import { ReactComponentCompiler } from '@adapters/compilers/react/component-compiler'
+import type { LiquidifyConfig } from '@core/entities/config'
 import { CssInjector } from '@adapters/compilers/react/runtime/css-injector'
 import type { LiquidMappingCollector } from '@adapters/parsers/babel/liquid/source-mappings'
 
@@ -18,7 +19,7 @@ export interface ParserDependencies {
   compiler: Compiler
   logger: Logger
   projectRoot: string
-  react?: { strictCsp?: boolean }
+  react?: LiquidifyConfig['react']
   liquidMappings?: LiquidMappingCollector
 }
 

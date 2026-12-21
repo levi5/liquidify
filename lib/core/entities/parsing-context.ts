@@ -8,6 +8,7 @@ const orDefault = <T>(value: T | undefined, fallback: T): T => _Maybe.of(value).
 export interface ParsingContextData {
   blocksSchema?: { type: string }[]
   scriptAssets?: Set<string>
+  cssAssets?: Set<string>
   renames?: Record<string, string>
   pendingAssigns?: Set<string>
   processedNodes?: Set<string>
@@ -26,6 +27,7 @@ export interface ParsingContextData {
 export class ParsingContext {
   public blocksSchema: { type: string }[] = []
   public scriptAssets: Set<string> = new Set()
+  public cssAssets: Set<string> = new Set()
   public renames: Record<string, string> = {}
   public pendingAssigns: Set<string> = new Set()
   public processedNodes: Set<string> = new Set()
@@ -42,6 +44,7 @@ export class ParsingContext {
   constructor(data: ParsingContextData = {}) {
     this.blocksSchema = orDefault(data.blocksSchema, [])
     this.scriptAssets = orDefault(data.scriptAssets, new Set())
+    this.cssAssets = orDefault(data.cssAssets, new Set())
     this.renames = orDefault(data.renames, {})
     this.pendingAssigns = orDefault(data.pendingAssigns, new Set())
     this.processedNodes = orDefault(data.processedNodes, new Set())
@@ -60,6 +63,7 @@ export class ParsingContext {
     return new ParsingContext({
       blocksSchema: patch.blocksSchema ?? context?.blocksSchema ?? [],
       scriptAssets: patch.scriptAssets ?? context?.scriptAssets ?? new Set(),
+      cssAssets: patch.cssAssets ?? context?.cssAssets ?? new Set(),
       renames: { ...orDefault(context?.renames, {}), ...orDefault(patch.renames, {}) },
       pendingAssigns: patch.pendingAssigns ?? context?.pendingAssigns ?? new Set(),
       processedNodes: patch.processedNodes ?? context?.processedNodes ?? new Set(),
@@ -87,6 +91,10 @@ export class ParsingContext {
 
   public addScriptAsset(asset: string): void {
     this.scriptAssets.add(asset)
+  }
+
+  public addCssAsset(asset: string): void {
+    this.cssAssets.add(asset)
   }
 
   public addBlockSchema(block: { type: string }): void {

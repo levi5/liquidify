@@ -6,6 +6,7 @@ import type { IParser } from '@core/protocols/parser'
 import type { IFileSystem } from '@core/protocols/file-system'
 import type { ReactComponentConfig } from '@liquidify-types/liquid'
 import { pascalToKebab } from '@shared/string'
+import { ComponentAssetResolver } from '@application/services/asset-closure'
 import { DOM_DIRECTIVE_PATTERN, REACT_DIRECTIVE_PATTERN } from '@shared/liquid-constants'
 import type { ComponentDirectives } from '@core/protocols/project-compilation'
 export type { ComponentDirectives } from '@core/protocols/project-compilation'
@@ -46,6 +47,7 @@ export class DirectiveScanner {
 
 export class ComponentRegistry {
   private readonly cache = new Map<string, ScannedComponent | null>()
+  private readonly assetResolver = new ComponentAssetResolver()
 
   constructor(
     private readonly parser: IParser,
@@ -58,7 +60,7 @@ export class ComponentRegistry {
     this.pruneCache(files)
     const owners = new Map<string, string>()
     await _Array.forEachAsync(files, async (file) => this.registerFile(registry, owners, path.resolve(file), changed))
-    this.resolveDependencies(registry)
+    this.assetResolver.resolve(registry)
     return registry
   }
 
@@ -116,7 +118,11 @@ export class ComponentRegistry {
     component: ScannedComponent,
   ): void {
     owners.set(key, filePath)
-    registry.set(component.name, { ...component.config, scriptAssets: [...(component.config.scriptAssets ?? [])] })
+    registry.set(component.name, {
+      ...component.config,
+      scriptAssets: [...(component.config.scriptAssets ?? [])],
+      cssAssets: [...(component.config.cssAssets ?? [])],
+    })
   }
 
   private async scanFile(filePath: string): Promise<ScannedComponent | null> {
@@ -160,87 +166,10 @@ export class ComponentRegistry {
         rootId: directives.rootId,
         script,
         scriptAssets: parsed.scriptAssets,
+        cssAssets: parsed.cssAssets,
+        hasCss: Boolean(parsed.cssAsset && parsed.cssAsset.trim()),
         mode: parsed.mode,
       },
     }
-  }
-
-  private resolveDependencies(registry: Map<string, ReactComponentConfig>): void {
-    _match(this.propagateOnce(registry))
-      .with(true, () => this.resolveDependencies(registry))
-      .with(false, () => undefined)
-      .exec()
-  }
-
-  private propagateOnce(registry: Map<string, ReactComponentConfig>): boolean {
-    const scriptToComponent = this.scriptIndex(registry)
-    return Array.from(registry.values())
-      .map((config) => this.propagateInto(config, registry, scriptToComponent))
-      .some((grew) => grew)
-  }
-
-  private scriptIndex(registry: Map<string, ReactComponentConfig>): Map<string, string> {
-    const index = new Map<string, string>()
-    registry.forEach((config, name) => {
-      _match(!config.script)
-        .with(true, () => undefined)
-        .with(false, () => index.set(config.script as string, name))
-        .exec()
-    })
-    return index
-  }
-
-  private propagateInto(
-    config: ReactComponentConfig,
-    registry: Map<string, ReactComponentConfig>,
-    scriptToComponent: Map<string, string>,
-  ): boolean {
-    const expanded = this.transitiveAssets(config, registry, scriptToComponent)
-    return _match(expanded.size > new Set(config.scriptAssets ?? []).size)
-      .with(true, () => {
-        config.scriptAssets = Array.from(expanded)
-        return true
-      })
-      .with(false, () => false)
-      .exec() as boolean
-  }
-
-  private transitiveAssets(
-    config: ReactComponentConfig,
-    registry: Map<string, ReactComponentConfig>,
-    scriptToComponent: Map<string, string>,
-  ): Set<string> {
-    const collected = new Set(config.scriptAssets ?? [])
-    ;(config.scriptAssets ?? []).forEach((asset) => {
-      this.absorbAsset(asset, registry, scriptToComponent, collected)
-    })
-    return collected
-  }
-
-  private absorbAsset(
-    asset: string,
-    registry: Map<string, ReactComponentConfig>,
-    scriptToComponent: Map<string, string>,
-    collected: Set<string>,
-  ): void {
-    const depName = scriptToComponent.get(asset)
-    const dep = _match(depName === undefined)
-      .with(true, () => undefined)
-      .with(false, () => registry.get(depName as string))
-      .exec() as ReactComponentConfig | undefined
-    _match(dep === undefined)
-      .with(true, () => undefined)
-      .with(false, () => this.absorbConfig(dep as ReactComponentConfig, collected))
-      .exec()
-  }
-
-  private absorbConfig(dep: ReactComponentConfig, collected: Set<string>): void {
-    _match(!dep.script)
-      .with(true, () => undefined)
-      .with(false, () => collected.add(dep.script as string))
-      .exec()
-    ;(dep.scriptAssets ?? []).forEach((asset) => {
-      collected.add(asset)
-    })
   }
 }

@@ -48,6 +48,7 @@ import {
 import { LiquidAttributeConverter } from '@adapters/parsers/babel/liquid/attribute-parser'
 import { _match } from 'funcio'
 import { pascalToKebab } from '@shared/string'
+import { stylesheetForScript } from '@shared/island-assets'
 import { ValidationError } from '@core/errors/validation-error'
 import type { ErrorCollector } from '@core/errors/error-collector'
 import type { InlineComponentNode } from '@liquidify-types/component'
@@ -177,7 +178,12 @@ export class LiquidParser implements ILiquidExpressionParser {
     })
     this.importResolver.resolveImports(ast)
     const html = this.statementParser.renderBody(body, undefined, context)
-    return { html, blocksSchema: context.blocksSchema, scriptAssets: Array.from(context.scriptAssets) }
+    return {
+      html,
+      blocksSchema: context.blocksSchema,
+      scriptAssets: Array.from(context.scriptAssets),
+      cssAssets: Array.from(context.cssAssets),
+    }
   }
 
   public convert(
@@ -518,6 +524,17 @@ export class LiquidParser implements ILiquidExpressionParser {
       .exec()
     ;(config.scriptAssets ?? []).forEach((asset) => {
       context.addScriptAsset(asset)
+    })
+    this.collectCssAssets(config, context)
+  }
+
+  private collectCssAssets(config: ReactComponentConfig, context: ParsingContext): void {
+    _match(config.hasCss === true && Boolean(config.script))
+      .with(true, () => context.addCssAsset(stylesheetForScript(config.script as string)))
+      .with(false, () => undefined)
+      .exec()
+    ;(config.cssAssets ?? []).forEach((asset) => {
+      context.addCssAsset(asset)
     })
   }
 }

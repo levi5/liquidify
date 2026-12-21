@@ -1,10 +1,14 @@
 import type { LiquidifyPlugin } from '@core/protocols/plugin'
 import type { BuildLimits } from '@core/entities/build-limits'
 
+export const ISLAND_CSS_STRATEGIES = ['inline-js', 'asset'] as const
+
+export type IslandCssStrategy = (typeof ISLAND_CSS_STRATEGIES)[number]
+
 export interface LiquidifyConfig {
   componentsDir: string
   output: string
-  react?: { strictCsp?: boolean }
+  react?: { strictCsp?: boolean; islandCss?: IslandCssStrategy }
   force?: boolean
   plugins?: LiquidifyPlugin[]
   cwd?: string

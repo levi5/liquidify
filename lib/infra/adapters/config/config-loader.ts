@@ -1,7 +1,7 @@
 import { _match, _try } from 'funcio'
 import fs from 'node:fs'
 import path from 'node:path'
-import { DEFAULT_CONFIG, type LiquidifyConfig } from '@core/entities/config'
+import { DEFAULT_CONFIG, ISLAND_CSS_STRATEGIES, type IslandCssStrategy, type LiquidifyConfig } from '@core/entities/config'
 import { ValidationError } from '@core/errors/validation-error'
 import { resolvePlugins } from '@adapters/config/plugin-loader'
 import { resolveBuildLimits } from '@core/entities/build-limits'
@@ -145,7 +145,7 @@ function checkReactShape(fullPath: string, react: Record<string, unknown>): Liqu
       throw new ValidationError('Configuration react must be an object.', fullPath)
     })
     .exec()
-  const unknownKey = Object.keys(react).find((key) => key !== 'strictCsp')
+  const unknownKey = Object.keys(react).find((key) => key !== 'strictCsp' && key !== 'islandCss')
   _match(unknownKey === undefined)
     .with(true, () => undefined)
     .with(false, () => {
@@ -158,7 +158,20 @@ function checkReactShape(fullPath: string, react: Record<string, unknown>): Liqu
       throw new ValidationError('Configuration react.strictCsp must be a boolean.', fullPath)
     })
     .exec()
+  checkIslandCss(fullPath, react.islandCss)
   return react as LiquidifyConfig['react']
+}
+
+function checkIslandCss(fullPath: string, islandCss: unknown): void {
+  _match(islandCss === undefined || ISLAND_CSS_STRATEGIES.includes(islandCss as IslandCssStrategy))
+    .with(true, () => undefined)
+    .with(false, () => {
+      throw new ValidationError(
+        `Configuration react.islandCss must be one of ${ISLAND_CSS_STRATEGIES.map((value) => `"${value}"`).join(', ')}.`,
+        fullPath,
+      )
+    })
+    .exec()
 }
 
 export const ConfigLoader = { load: loadConfig, loadFromFile: loadConfigFromFile }
