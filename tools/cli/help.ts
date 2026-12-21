@@ -11,7 +11,7 @@ export function formatHelp(): string {
     studio          Explore compiler operations in a read-only local UI
     doctor          Diagnose environment and project configuration
     theme-check     Run installed Shopify Theme Check on compiled output
-    generate <kind> <name>  Create a section, snippet or island
+    generate <kind> <name>  Create a section, block, snippet or island
 
   Options:
     --template, -t  Template to initialize (default: theme, options: theme, starter, default)
