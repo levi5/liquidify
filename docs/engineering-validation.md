@@ -58,6 +58,34 @@ from 1794 ms to 1684 ms, where `registry` (645 ms) and `compile` (621 ms) remain
 the dominant phases. Persistent disk caching across processes and reusable
 esbuild contexts are still not implemented.
 
+## Persisted build analysis
+
+A fresh process rebuilt all 71 example components even when the output was
+already current, because planning state lived only in memory. Phase timings of
+that repeated cold build were `dependencies` 285 ms, `registry` 634 ms and
+`compile` 650 ms, where registry scanning is expensive because it parses and
+bundles each island to collect its assets.
+
+Source digests, import edges, entry lists, import specifiers and scanned
+component metadata are now written to `node_modules/.cache/liquidify`, or the
+system temporary directory when the project has no `node_modules`. Everything is
+keyed by content digest and the file is rejected when the stored fingerprint,
+library version, library build stamp or build options differ. Cache hits are
+re-registered into the next snapshot; a first iteration lost them and alternated
+between fast and slow runs.
+
+On Node 24.21.0, repeating the example build in a new process went from 1712 ms
+to 210 ms with nothing to rebuild, and a real content change in one component
+rebuilt it and its dependent in 360 ms. Phases on a reused cache are
+`dependencies` 87 ms, `registry` 77 ms and `compile` 0 ms.
+
+The cache stores analysis, never generated output, and is only written by builds
+that own the real filesystem: injected file systems, such as Studio previews and
+`check`, and configured plugins disable it because a plugin can change output
+without any source change. Deleted or hand-edited output is still detected by the
+output manifest, which is covered by a regression test alongside corrupt cache
+files, option changes and `cache: false`.
+
 These are single-machine observations, not performance budgets or guarantees.
 Cold-build performance did not meaningfully change in this sample.
 
@@ -153,9 +181,10 @@ checks without updated screenshots, and no vulnerabilities in `pnpm audit`.
 These items require further implementation/validation and must not be described
 as shipped:
 
-- Persistent disk/AST caching and reusable esbuild contexts for changing virtual
-  React entries. Caches are per process and bundling still uses `build()`, so a
-  fresh process repeats registry scanning and bundling.
+- Reusable esbuild contexts for changing virtual React entries. Bundling still
+  uses `build()` for every island, which is what a first build spends most of its
+  time on. Persisted analysis now removes that cost from later processes, but a
+  genuinely first build is unchanged.
 - Complete TSX-to-Liquid source mapping and fine-grained parser/bundler profiling.
   Opt-in partial mappings exist for `compile()` and Studio project previews,
   including sources that declare imports, but ambiguous or preprocessed emissions

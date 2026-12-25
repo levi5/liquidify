@@ -8,6 +8,8 @@ import type { ReactComponentConfig } from '@liquidify-types/liquid'
 import { pascalToKebab } from '@shared/string'
 import { ComponentAssetResolver } from '@application/services/asset-closure'
 import { DOM_DIRECTIVE_PATTERN, REACT_DIRECTIVE_PATTERN } from '@shared/liquid-constants'
+import { sha256Hex } from '@shared/liquid-helpers'
+import type { BuildCache } from '@application/services/build-cache'
 import type { ComponentDirectives } from '@core/protocols/project-compilation'
 export type { ComponentDirectives } from '@core/protocols/project-compilation'
 
@@ -46,13 +48,14 @@ export class DirectiveScanner {
 }
 
 export class ComponentRegistry {
-  private readonly cache = new Map<string, ScannedComponent | null>()
+  private readonly entries = new Map<string, ScannedComponent | null>()
   private readonly assetResolver = new ComponentAssetResolver()
 
   constructor(
     private readonly parser: IParser,
     private readonly fileSystem: IFileSystem,
     private readonly scanner: DirectiveScanner,
+    private readonly cache?: BuildCache,
   ) {}
 
   public async scan(files: string[], changed?: Set<string>): Promise<Map<string, ReactComponentConfig>> {
@@ -66,11 +69,12 @@ export class ComponentRegistry {
 
   private pruneCache(files: string[]): void {
     const active = new Set(files.map((file) => path.resolve(file)))
-    Array.from(this.cache.keys())
+    Array.from(this.entries.keys())
       .filter((cached) => !active.has(cached))
       .forEach((stale) => {
-        this.cache.delete(stale)
+        this.entries.delete(stale)
       })
+    this.cache?.forget(active)
   }
 
   private async registerFile(
@@ -80,7 +84,7 @@ export class ComponentRegistry {
     changed?: Set<string>,
   ): Promise<void> {
     const entry = await this.refreshEntry(filePath, changed)
-    this.cache.set(filePath, entry)
+    this.entries.set(filePath, entry)
     _match(entry === null || entry === undefined)
       .with(true, () => undefined)
       .with(false, () => this.claim(registry, owners, filePath, entry as ScannedComponent))
@@ -88,9 +92,9 @@ export class ComponentRegistry {
   }
 
   private async refreshEntry(filePath: string, changed?: Set<string>): Promise<ScannedComponent | null> {
-    return _match(!changed || changed.has(filePath) || !this.cache.has(filePath))
+    return _match(!changed || changed.has(filePath) || !this.entries.has(filePath))
       .with(true, () => this.scanFile(filePath))
-      .with(false, () => Promise.resolve(this.cache.get(filePath) ?? null))
+      .with(false, () => Promise.resolve(this.entries.get(filePath) ?? null))
       .exec() as Promise<ScannedComponent | null>
   }
 
@@ -129,9 +133,18 @@ export class ComponentRegistry {
     const source = this.fileSystem.readFileSync(filePath)
     const directives = this.scanner.scan(source, filePath)
     return _match(this.isScannable(filePath, directives))
-      .with(true, () => this.parseComponent(filePath, directives, source))
+      .with(true, () => this.cachedComponent(filePath, directives, source))
       .with(false, () => Promise.resolve(null))
       .exec() as Promise<ScannedComponent | null>
+  }
+
+  private async cachedComponent(filePath: string, directives: ComponentDirectives, source: string): Promise<ScannedComponent> {
+    const digest = sha256Hex(source)
+    const stored = this.cache?.component(filePath, digest)
+    if (stored?.name !== undefined) return { name: stored.name, config: stored.config as ReactComponentConfig }
+    const component = await this.parseComponent(filePath, directives, source)
+    this.cache?.remember(filePath, { digest, name: component.name, config: component.config })
+    return component
   }
 
   private isScannable(filePath: string, directives: ComponentDirectives): boolean {

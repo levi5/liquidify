@@ -76,6 +76,7 @@ Create a `liquidify.config.json` at the root of your Shopify theme project:
 | `output`        | `liquidify`      | Output directory (your Shopify theme root)   |
 | `force`         | `false`          | Overwrite unmanaged output files             |
 | `react`         | `{strictCsp:true}` | React runtime options (`strictCsp`, `islandCss`) |
+| `cache`         | `true`           | Reuse the on-disk analysis cache between processes |
 
 ---
 

@@ -16,6 +16,7 @@ export interface LiquidifyConfig {
   limits?: Partial<BuildLimits>
   mode?: 'development' | 'production'
   sourcemap?: boolean
+  cache?: boolean
 }
 
 export const DEFAULT_CONFIG: LiquidifyConfig = {
