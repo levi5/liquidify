@@ -167,6 +167,18 @@ const CONFIG: NameEntry[] = [
 ];
 
 const ERRORS: NameEntry[] = [
+  { name: "LQ_SYNTAX_ERROR", group: "error", href: "#/api/errors#codes", note: t("TSX parsing failed.", "O parse do TSX falhou.") },
+  { name: "LQ_UNSUPPORTED_EXPRESSION", group: "error", href: "#/api/errors#codes", note: t("A checked call cannot be translated into Liquid.", "Uma chamada verificada não pode ser traduzida para Liquid.") },
+  { name: "LQ_CSP_INLINE_HANDLER", group: "error", href: "#/api/errors#codes", note: t("A string JSX handler violates strictCsp.", "Um handler JSX em string viola o strictCsp.") },
+  { name: "LQ_INVALID_CONFIG", group: "error", href: "#/api/errors#codes", note: t("Config reading, validation or plugin resolution failed.", "Leitura, validação ou resolução de plugin do config falhou.") },
+  { name: "LQ_VALIDATION_FAILED", group: "error", href: "#/api/errors#codes", note: t("Schema, setting or output-name validation failure.", "Falha de validação de schema, setting ou nome de saída.") },
+  { name: "LQ_MULTIPLE_ERRORS", group: "error", href: "#/api/errors#codes", note: t("More than one collected failure; inspect related.", "Mais de uma falha coletada; inspecione related.") },
+  { name: "LQ_ABORTED", group: "error", href: "#/api/errors#codes", note: t("The operation was cancelled.", "A operação foi cancelada.") },
+  { name: "LQ_BUILD_WARNING", group: "error", href: "#/api/errors#codes", note: t("The only warning-severity code; appears in result.diagnostics.", "O único código de severidade warning; aparece em result.diagnostics.") },
+  { name: "LQ_BUILD_FAILED", group: "error", href: "#/api/errors#codes", note: t("Unclassified failure, and the default code.", "Falha não classificada, e o código padrão.") },
+  { name: "DiagnosticCode", group: "error", href: "#/api/errors#codes", note: t("The nine stable codes a diagnostic can carry.", "Os nove códigos estáveis que um diagnóstico pode carregar.") },
+  { name: "DiagnosticPhase", group: "error", href: "#/api/errors#phases", note: t("The fourteen build phases a diagnostic can name.", "As catorze fases de build que um diagnóstico pode nomear."), aliases: ["phase", "fase"] },
+  { name: "AggregateValidationError", group: "error", href: "#/api/errors#consume", note: t("Holds each collected failure in .errors.", "Carrega cada falha coletada em .errors."), aliases: ["ErrorCollector", "related"] },
   { name: "spread", group: "error", href: "#/api/errors#unsupported", note: t("Unsupported: <div {...props} />.", "Não suportado: <div {...props} />."), aliases: ["{...props}"] },
   { name: "namespaced attribute", group: "error", href: "#/api/errors#unsupported", note: t("Unsupported: <div ns:attr={x} />.", "Não suportado: <div ns:attr={x} />."), aliases: ["ns:attr", "namespace"] },
   { name: "ternary className", group: "error", href: "#/api/errors#unsupported", note: t("className={a && b} and style={a ? x : y} are not supported.", "className={a && b} e style={a ? x : y} não são suportados."), aliases: ["className", "ternary"] },
