@@ -14,6 +14,7 @@ import type { ModuleResolver } from '@adapters/fs/module-resolver'
 import type { IFileSystem } from '@core/protocols/file-system'
 import { LiquidifyError } from '@core/errors/liquidify-error'
 import { DEFAULT_BUILD_LIMITS, type BuildLimits } from '@core/entities/build-limits'
+import { ContentMemo } from '@shared/content-memo'
 
 export interface ImportGraph {
   sources: Map<string, string>
@@ -23,7 +24,7 @@ export interface ImportGraph {
 const MISSING_SOURCE = '<missing>'
 
 export class ImportGraphBuilder {
-  private readonly importCache = new Map<string, { source: string; specifiers: string[] }>()
+  private readonly importCache = new ContentMemo<string[]>()
   private dependencyDepth = 0
 
   constructor(
@@ -38,9 +39,7 @@ export class ImportGraphBuilder {
     files.forEach((file) => {
       this.visit(file, graph, dependencies)
     })
-    for (const filename of this.importCache.keys()) {
-      if (!graph.sources.has(filename)) this.importCache.delete(filename)
-    }
+    this.importCache.prune((filename) => graph.sources.has(filename))
     return graph
   }
 
@@ -94,26 +93,26 @@ export class ImportGraphBuilder {
   }
 
   private collectAstImports(file: string, source: string, graph: ImportGraph, dependencies: Set<string>, imports: Set<string>): void {
-    const cached = this.importCache.get(file)
-    if (cached?.source === source) {
-      for (const specifier of cached.specifiers) this.addImport(specifier, file, graph, dependencies, imports)
-      return
-    }
-    const parsed = _try.sync(() => this.astParser.parse(source, file))
-    const ast = parsed.match({
-      right: (value) => value,
-      left: (error) => {
-        if (error instanceof LiquidifyError) throw error
-        throw new LiquidifyError(`Failed to parse imports in ${file}: ${error instanceof Error ? error.message : String(error)}`, file)
-      },
-    })
+    const specifiers = this.importCache.get(file, source, () => this.parseSpecifiers(file, source))
+    for (const specifier of specifiers) this.addImport(specifier, file, graph, dependencies, imports)
+  }
+
+  private parseSpecifiers(file: string, source: string): string[] {
+    const ast = _try
+      .sync(() => this.astParser.parse(source, file))
+      .match({
+        right: (value) => value,
+        left: (error) => {
+          if (error instanceof LiquidifyError) throw error
+          throw new LiquidifyError(`Failed to parse imports in ${file}: ${error instanceof Error ? error.message : String(error)}`, file)
+        },
+      })
     const specifiers: string[] = []
     traverseFast(ast, (node: Node) => {
       const specifier = this.staticSourceOf(node)
       if (specifier !== undefined) specifiers.push(specifier)
     })
-    this.importCache.set(file, { source, specifiers })
-    for (const specifier of specifiers) this.addImport(specifier, file, graph, dependencies, imports)
+    return specifiers
   }
 
   private staticSourceOf(node: Node): string | undefined {

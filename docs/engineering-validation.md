@@ -32,6 +32,32 @@ A local sequential comparison against baseline `e42c4a0`, on Node 24.21.0:
 | Unchanged rebuild median | 391 ms | 133 ms |
 | Process RSS after runs | 357 MiB | 303 MiB |
 
+## Module resolution caching
+
+Phase timings showed module resolution, not bundling, dominating unchanged
+rebuilds: `dependencies` accounted for 160 ms of a 178 ms rebuild, with 997
+`candidates` calls costing 105 ms and 733 `resolve` calls costing 77 ms, while
+Babel parsed nothing. Every alias lookup reparsed `tsconfig.json`.
+
+`ModuleResolver` now memoizes parsed tsconfig objects by file content, so a
+changed configuration still reparses while repeated lookups do not. Relative and
+absolute specifier candidate lists are memoized by specifier and importer
+directory, which is pure path arithmetic and independent of configuration.
+Alias candidates are recomputed per call so that an edited `paths` mapping takes
+effect; a first attempt that also cached those lists returned stale aliases and
+was caught by a regression test before shipping. Candidate caching never caches
+file existence, so created and deleted files remain visible, and unreadable
+configurations keep reporting the same validation error and file.
+
+`ImportGraphBuilder` reuses the shared `ContentMemo` instead of its own
+content-comparison map.
+
+On Node 24.21.0, `pnpm benchmark:example` moved from a 150 ms to a 63 ms warm
+rebuild median, with the `dependencies` phase at 24 ms. The cold build changed
+from 1794 ms to 1684 ms, where `registry` (645 ms) and `compile` (621 ms) remain
+the dominant phases. Persistent disk caching across processes and reusable
+esbuild contexts are still not implemented.
+
 These are single-machine observations, not performance budgets or guarantees.
 Cold-build performance did not meaningfully change in this sample.
 
@@ -128,7 +154,8 @@ These items require further implementation/validation and must not be described
 as shipped:
 
 - Persistent disk/AST caching and reusable esbuild contexts for changing virtual
-  React entries. The current cache is per builder and bundling still uses `build()`.
+  React entries. Caches are per process and bundling still uses `build()`, so a
+  fresh process repeats registry scanning and bundling.
 - Complete TSX-to-Liquid source mapping and fine-grained parser/bundler profiling.
   Opt-in partial mappings exist for `compile()` and Studio project previews,
   including sources that declare imports, but ambiguous or preprocessed emissions
