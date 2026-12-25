@@ -35,6 +35,8 @@ assetUrl              -> asset_url
 imageUrl              -> image_url
 linkTo                -> link_to
 date                  -> date
+structuredData        -> structured_data
+defaultErrors         -> default_errors
 urlEncode             -> url_encode`;
 
 export const HELPER_USAGE = `import { downcase, handleize, moneyWithCurrency } from "liquidify";
@@ -100,6 +102,17 @@ import { money, moneyWithCurrency, moneyWithoutCurrency, moneyWithoutTrailingZer
 export const HELPER_EX_DATE = `// Data
 import { date } from "liquidify";
 <time>{date(product.published_at, "%d/%m/%Y")}</time>`;
+
+export const HELPER_EX_SEO = `// SEO e formulários
+import { structuredData, defaultErrors } from "liquidify";
+
+// structuredData(product) vira {{ product | structured_data }}
+<script type="application/ld+json">{structuredData(product)}</script>
+
+// defaultErrors(form.errors) vira {{ form.errors | default_errors }}
+<FormBlock type="product" id={product.id}>
+  {form.errors && <div role="alert">{defaultErrors(form.errors)}</div>}
+</FormBlock>`;
 
 export type FiltersCopy = {
   rule: string;
@@ -181,6 +194,7 @@ export const FILTERS_COPY: Record<Locale, FiltersCopy> = {
       ["date", "Formata uma data."],
       ["default", "Valor de reserva quando o valor é nil ou false."],
       ["default_errors", "Renderiza form.errors."],
+      ["structured_data", "Serializa um objeto Shopify como JSON-LD de schema.org, para <script type=\"application/ld+json\">."],
       ["format_address", "Renderiza um endereço Shopify."],
       ["json", "Serializa em JSON, com < escapado como \\u003c."],
     ],
@@ -251,6 +265,7 @@ export const FILTERS_COPY: Record<Locale, FiltersCopy> = {
       ["date", "Formats a date."],
       ["default", "Fallback when the value is nil or false."],
       ["default_errors", "Renders form.errors."],
+      ["structured_data", "Serializes a Shopify object as schema.org JSON-LD, for <script type=\"application/ld+json\">."],
       ["format_address", "Renders a Shopify address."],
       ["json", "Serializes as JSON, with < escaped as \\u003c."],
     ],
