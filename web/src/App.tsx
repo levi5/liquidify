@@ -38,6 +38,7 @@ const FiltersReference = lazy(() => import("#web/components/FiltersReference/ind
 const ErrorsReference = lazy(() => import("#web/components/ErrorsReference/index.tsx"));
 const PluginGuide = lazy(() => import("#web/components/PluginGuide/index.tsx"));
 const TypesReference = lazy(() => import("#web/components/TypesReference/index.tsx"));
+const StudioGuide = lazy(() => import("#web/components/StudioGuide/index.tsx"));
 
 function PageIntro({ kicker, title, description }: { kicker: string; title: string; description: string }) {
   return (
@@ -71,6 +72,7 @@ const DOCS_PAGES: Record<string, () => ReactElement> = {
   islands: () => <AdvancedIslands />,
   schema: () => <SchemaReference />,
   types: () => <TypesReference />,
+  studio: () => <StudioGuide />,
 };
 
 function DocsPage({ chapter }: { chapter: string }) {

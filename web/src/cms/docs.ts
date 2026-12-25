@@ -191,4 +191,21 @@ export const DOCS_CHAPTERS: Chapter[] = [
       { id: "types-usage", title: { en: "Usage example", "pt-BR": "Exemplo de uso" }, terms: ["typescript", "interface", "scope"] },
     ],
   },
+  {
+    id: "studio",
+    area: "docs",
+    href: "#/docs/studio",
+    title: { en: "Studio", "pt-BR": "Studio" },
+    summary: {
+      en: "The local read-only workspace: inspect generated output, review the next build, and follow a live watch session.",
+      "pt-BR": "O workspace local read-only: inspecione a saída gerada, revise o próximo build e acompanhe o watch ao vivo.",
+    },
+    sections: [
+      { id: "operations", title: { en: "The five operations", "pt-BR": "As cinco operações" }, match: ["The five operations", "As cinco operações"], terms: ["liquidify studio", "theme inspector", "compile tsx", "check project", "preview changes", "project health", "--port", "inspecionar", "inspect"] },
+      { id: "live", title: { en: "Live watch session", "pt-BR": "Sessão de watch ao vivo" }, match: ["Live watch session", "Sessão de watch ao vivo"], terms: ["--studio", "--studio-port", "build --watch --studio", "live", "ao vivo", "server-sent events", "sse", "/api/events", "rebuild", "re-run", "stale", "obsoleto", "read only", "watch writes"] },
+      { id: "payload", title: { en: "What the event carries", "pt-BR": "O que trafega no evento" }, match: ["What the event carries", "O que trafega no evento"], terms: ["build:end", "summary", "outputs", "counts", "contagens", "truncated", "truncado"] },
+      { id: "simulation", title: { en: "Liquid simulation", "pt-BR": "Simulação de Liquid" }, match: ["Liquid simulation", "Simulação de Liquid"], terms: ["liquidjs", "context", "contexto", "render", "trace", "execution", "execução", "debugger"] },
+      { id: "limits", title: { en: "Limits and security", "pt-BR": "Limites e segurança" }, match: ["Limits and security", "Limites e segurança"], terms: ["loopback", "csp", "token", "origin", "worker", "sandbox", "theme check", "no file writes", "sem escrita"] },
+    ],
+  },
 ];
