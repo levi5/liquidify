@@ -1,14 +1,14 @@
 import type { Locale } from "#web/i18n.tsx";
 
 export const STORE_SETUP: Record<Locale, string> = {
-  "pt-BR": `npx liquidify init minha-loja --template example
+  "pt-BR": `npx liquidify init minha-loja
 cd minha-loja
 npm install
 npm run dev
 
 # segundo terminal: prévia na development store
 npm run preview -- --store sua-loja.myshopify.com`,
-  en: `npx liquidify init my-store --template example
+  en: `npx liquidify init my-store
 cd my-store
 npm install
 npm run dev
@@ -36,7 +36,7 @@ export const STORE_COPY: Record<Locale, StoreCopy> = {
   "pt-BR": {
     title: "A loja example, peça por peça",
     intro:
-      "O template example é uma fashion store completa — header, home, coleção, produto e carrinho Ajax. Abaixo, 6 peças reais com TSX, Liquid gerado e CSS: do snippet simples à página de produto com ilhas.",
+      "O tema distribuído pelo init é uma fashion store completa — header, home, coleção, produto e carrinho Ajax. Abaixo, 6 peças reais com TSX, Liquid gerado e CSS: do snippet simples à página de produto com ilhas.",
     setupTitle: "Rode a loja em 4 comandos",
     blocks: [
       {
@@ -81,7 +81,7 @@ export const STORE_COPY: Record<Locale, StoreCopy> = {
   en: {
     title: "The example store, piece by piece",
     intro:
-      "The example template is a complete fashion store — header, home, collection, product, and Ajax cart. Below, 6 real pieces with TSX, generated Liquid, and CSS: from simple snippet to island-powered product page.",
+      "The theme the init command ships is a complete fashion store — header, home, collection, product, and Ajax cart. Below, 6 real pieces with TSX, generated Liquid, and CSS: from simple snippet to island-powered product page.",
     setupTitle: "Run the store in 4 commands",
     blocks: [
       {

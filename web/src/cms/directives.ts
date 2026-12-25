@@ -238,7 +238,7 @@ export const schema = { name: 'Hero', settings: [/* … */], presets: [/* … */
 export { HeroSchema as schema };
 export default { name: 'Hero', settings: [/* … */] };
 
-// attached to the component (the example template's style):
+// attached to the component (the shipped theme's style):
 export default (Newsletter.schema = NEWSLETTER_SCHEMA);
 // also valid: Component.schema = {...} · capitalised Schema is fine
 // re-exports and imports from another file resolve; non-object = error.`;
