@@ -17,6 +17,7 @@
 - 👀 **Watch mode** for real-time compilation during development
 - 🔎 **Local Studio** with a black/dark interface, build inspection, file comparisons and project health checks — [usage](docs/studio.md)
 - 📡 **Live watch session** — run `liquidify build --watch --studio` to follow real rebuilds in Studio as they happen
+- 🎨 **Sass support** — `.scss`/`.sass` imports are compiled for both theme CSS and island bundles (install `sass`, an optional peer dependency)
 - ⚡ **esbuild** for blazing-fast JS bundling
 - 🔧 Zero-config setup with sensible defaults
 

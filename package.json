@@ -102,10 +102,14 @@
     "@esbuild/linux-x64": "^0.28.2"
   },
   "peerDependencies": {
-    "preact": "^10.29.8"
+    "preact": "^10.29.8",
+    "sass": "^1.77.0 || ^2.0.0"
   },
   "peerDependenciesMeta": {
     "preact": {
+      "optional": true
+    },
+    "sass": {
       "optional": true
     }
   },
@@ -123,6 +127,7 @@
     "fast-check": "^4.11.0",
     "liquidjs": "^10.31.0",
     "react-icons": "^5.7.0",
+    "sass": "^2.3.0",
     "swiper": "^14.3.0",
     "tsc-alias": "^1.9.10",
     "tsx": "^4.23.15",

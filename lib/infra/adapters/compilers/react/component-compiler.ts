@@ -6,6 +6,7 @@ import type { Compiler, BuildResult } from '@core/protocols/compiler'
 import type { ComponentMetadataType } from '@liquidify-types/component'
 import type { IslandCssStrategy } from '@core/entities/config'
 import type { CssInjector } from '@adapters/compilers/react/runtime/css-injector'
+import type { StyleTransformer } from '@core/protocols/style-transform'
 import type { Logger } from '@shared/logger'
 import { escapeHtml } from '@shared/html'
 import { ValidationError } from '@core/errors/validation-error'
@@ -37,6 +38,7 @@ export class ReactComponentCompiler {
     private readonly options: { strictCsp?: boolean; islandCss?: IslandCssStrategy },
     private readonly projectRoot: string,
     private readonly logger: Logger,
+    private readonly styles?: StyleTransformer,
   ) {}
 
   private processContextBridge(source: string, filePath: string): string {
@@ -255,6 +257,26 @@ export class ReactComponentCompiler {
       {
         name: 'liquidify-context-bridge',
         setup: (build: PluginBuild) => this.setupBridge(build),
+      },
+      ...this.getStylePlugins(),
+    ]
+  }
+
+  private getStylePlugins(): Plugin[] {
+    const styles = this.styles
+    const extensions = styles?.extensions ?? []
+    if (!styles || extensions.length === 0) return []
+    const filter = new RegExp(`\\.(?:${extensions.map((extension) => extension.replace(/^\./, '')).join('|')})$`, 'i')
+    return [
+      {
+        name: 'liquidify-styles',
+        setup: (build: PluginBuild) => {
+          build.onLoad({ filter }, async (args: { path: string }) => {
+            const source = await fsPromises.readFile(args.path, 'utf8')
+            const result = styles.transform({ filename: args.path, source })
+            return { contents: result.css, loader: 'css' as const, watchFiles: result.dependencies }
+          })
+        },
       },
     ]
   }
