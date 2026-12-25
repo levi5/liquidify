@@ -130,5 +130,12 @@ The built-in statistics plugin follows this contract. Third-party plugins that
 write directly to stdout can invalidate JSON output; use `--no-plugins` for strict
 machine integrations.
 
+A plugin that registers `onGenerate` turns off the on-disk build cache, since a
+cached file is never generated again and the hook would not run for it. Set
+`cacheable: true` on the plugin to keep the cache when the hook is a pure
+function of the component it receives and skipping it for an unchanged file
+produces the same theme. See
+[the cache rules](compiler-build.md#build-cache-on-disk).
+
 Build-end hook failures reject the build **after** outputs have been published;
 they do not roll back an already-completed transaction.
