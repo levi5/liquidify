@@ -4,7 +4,34 @@
 
 After the first `builder.build()`, the same instance reuses the runtime and recompiles components whose content or dependencies changed. Tracking covers local imports and reexports, dynamic imports with a literal path, `require()` with a literal path, and CSS/SCSS imports. Dependencies outside the components folder are also watched. Changes to the component registry may require rebuilding every component to refresh references and scripts.
 
-The compilation cache lives in memory. A new instance performs a full build. Resolution does not follow dynamically computed paths nor changes in packages installed in `node_modules`.
+Resolution does not follow dynamically computed paths nor changes in packages installed in `node_modules`.
+
+## Build cache on disk
+
+A new builder instance reads a cache written by earlier runs, so a separate
+process skips import parsing and component scanning for sources whose content is
+unchanged, and compiles nothing when no source changed. The cache stores analysis
+only: source digests, import edges and scanned component metadata. It never
+stores generated Liquid or JavaScript, which continue to come from the output
+manifest.
+
+It lives in `node_modules/.cache/liquidify` when the project has a `node_modules`
+directory, and in the system temporary directory otherwise. Entries are keyed by
+content digest and the whole file is discarded when the library version or build
+options change, so changed sources, changed options and a newer library always
+recompile. A missing, unreadable or corrupt cache file is ignored and the build
+proceeds normally. Deleted or hand-edited output files are still detected by the
+output manifest and regenerated, even when the cache reports no source change.
+
+Because mtime is not consulted, touching a file without changing its content
+does not recompile it. The directory keeps at most 32 snapshots and drops the
+least recently written ones, so repeated option changes do not grow without
+bound.
+
+The cache is written only by builds that own the real filesystem. Builds that
+receive an injected file system, such as Studio previews and `check`, and builds
+with configured plugins neither read nor write it. Set `"cache": false` in the
+configuration to disable it everywhere.
 
 `tsconfig.json` files found during a failed build stay on watch, including missing inherited files. Fixing or creating those files triggers a new compilation attempt.
 

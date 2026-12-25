@@ -15,6 +15,8 @@ import type { IFileSystem } from '@core/protocols/file-system'
 import { LiquidifyError } from '@core/errors/liquidify-error'
 import { DEFAULT_BUILD_LIMITS, type BuildLimits } from '@core/entities/build-limits'
 import { ContentMemo } from '@shared/content-memo'
+import { sha256Hex } from '@shared/liquid-helpers'
+import type { BuildCache } from '@application/services/build-cache'
 
 export interface ImportGraph {
   sources: Map<string, string>
@@ -32,6 +34,7 @@ export class ImportGraphBuilder {
     private readonly resolver: ModuleResolver,
     private readonly astParser: ASTParser,
     private readonly limits: BuildLimits = DEFAULT_BUILD_LIMITS,
+    private readonly cache?: BuildCache,
   ) {}
 
   public build(files: string[], dependencies: Set<string>): ImportGraph {
@@ -93,8 +96,18 @@ export class ImportGraphBuilder {
   }
 
   private collectAstImports(file: string, source: string, graph: ImportGraph, dependencies: Set<string>, imports: Set<string>): void {
-    const specifiers = this.importCache.get(file, source, () => this.parseSpecifiers(file, source))
+    const specifiers = this.importCache.get(file, source, () => this.storedSpecifiers(file, source))
     for (const specifier of specifiers) this.addImport(specifier, file, graph, dependencies, imports)
+  }
+
+  private storedSpecifiers(file: string, source: string): string[] {
+    if (this.cache === undefined) return this.parseSpecifiers(file, source)
+    const digest = sha256Hex(source)
+    const stored = this.cache.specifiers(file, digest)
+    if (stored !== undefined) return stored
+    const parsed = this.parseSpecifiers(file, source)
+    this.cache.rememberSpecifiers(file, digest, parsed)
+    return parsed
   }
 
   private parseSpecifiers(file: string, source: string): string[] {

@@ -21,6 +21,9 @@ import { ProjectBuildPipeline } from '@application/services/project-build-pipeli
 import { ProjectWatcher } from '@adapters/fs/project-watcher'
 import { discoverProjectFiles } from '@adapters/fs/discover-project-files'
 import type { LiquidMappingCollector } from '@adapters/parsers/babel/liquid/source-mappings'
+import { BuildCache } from '@application/services/build-cache'
+import { FileBuildCacheStore, buildCacheDirectory } from '@adapters/fs/build-cache-store'
+import { buildFingerprint } from '@shared/build-fingerprint'
 
 export interface BuilderDependencies {
   logger?: Logger
@@ -55,6 +58,12 @@ export function makeLiquidifyBuilder(configuration: LiquidifyConfig, dependencie
     liquidMappings: dependencies.liquidMappings,
   })
 
+  const fingerprint = buildFingerprint(options)
+  const cache =
+    options.cache === false || dependencies.fileSystem !== undefined || (options.plugins ?? []).length > 0
+      ? undefined
+      : new BuildCache(new FileBuildCacheStore(buildCacheDirectory(projectRoot), `${projectRoot}\u0000${fingerprint}`), fingerprint)
+  const scanner = new DirectiveScanner(astParser)
   const manifest = new OutputManifest(options.output, fileSystem, logger, { force: options.force })
   const generator = new LiquidFileSystemGenerator({ outputDir: options.output, force: options.force }, fileSystem, logger, manifest)
   const plugins = new PluginRunner(logger)
@@ -65,10 +74,10 @@ export function makeLiquidifyBuilder(configuration: LiquidifyConfig, dependencie
     parser,
     useCase,
     fileSystem,
-    new DependencyTracker(new ImportGraphBuilder(fileSystem, resolver, astParser, options.limits)),
-    new ComponentRegistry(parser, fileSystem, new DirectiveScanner(astParser)),
+    new DependencyTracker(new ImportGraphBuilder(fileSystem, resolver, astParser, options.limits, cache), cache),
+    new ComponentRegistry(parser, fileSystem, scanner, cache),
     new ReactRuntimeBuilder(compiler),
-    new DirectiveScanner(astParser),
+    scanner,
     discoverProjectFiles,
   )
   const builder = new LiquidifyBuilder(

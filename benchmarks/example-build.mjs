@@ -11,7 +11,7 @@ const temporaryRoot = fs.existsSync('/tmp/opencode') ? '/tmp/opencode' : os.tmpd
 const output = fs.mkdtempSync(path.join(temporaryRoot, 'liquidify-benchmark-'))
 const previousDirectory = process.cwd()
 process.chdir(example)
-const builder = makeLiquidifyBuilder({ componentsDir: path.join(example, 'src/app'), output }, { logger: new SilentLogger() })
+const builder = makeLiquidifyBuilder({ componentsDir: path.join(example, 'src/app'), output, cache: false }, { logger: new SilentLogger() })
 const durations = []
 try {
   for (let iteration = 0; iteration < 6; iteration++) {
