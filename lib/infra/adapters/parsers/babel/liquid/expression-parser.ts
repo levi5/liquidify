@@ -44,6 +44,7 @@ import { escapeHtml, escapedOutput, liquidJsonOutput } from '@shared/html'
 import { HelperCallParser } from '@adapters/parsers/babel/liquid/helper-call-parser'
 import { FilterCallParser } from '@adapters/parsers/babel/liquid/filter-call-parser'
 import { sortComparator, unsupportedExpression, validateLiquidCall } from '@adapters/parsers/babel/liquid/call-validation'
+import { ImportedConstantResolver, isValuePosition } from '@adapters/parsers/babel/liquid/imported-constant'
 import type { ParsingContext } from '@core/entities/parsing-context'
 
 const LIQUID_FILTERS = new Set(['markdownify', 'handleize', 'downcase', 'upcase', 'strip', 'strip_html', 'money', 'money_without_currency'])
@@ -105,12 +106,14 @@ export class ExpressionParser {
   private readonly transpileCache = new Map<string, string>()
   private readonly helperCallParser: HelperCallParser
   private readonly filterCallParser: FilterCallParser
+  private readonly importedConstants: ImportedConstantResolver
 
   constructor(
     private readonly compiler: Compiler,
     private readonly importResolver: ImportResolver,
     private readonly loopParser: LiquidLoopParser,
   ) {
+    this.importedConstants = new ImportedConstantResolver(importResolver)
     this.helperCallParser = new HelperCallParser((node, inCondition, renames, context) =>
       this.generateLiquidCode(node as Node, inCondition, renames, context),
     )
@@ -194,6 +197,7 @@ export class ExpressionParser {
 
   private transpileNode(node: Node, inCondition: boolean, renames?: Record<string, string>, context?: ParsingContext): string {
     const cloned = cloneNode(node, true)
+    this.importedConstants.substitute(cloned, context)
     this.normalizeTree(cloned, inCondition, renames, context, false)
     const raw = generate(cloned).code
     const transpiled = this.transpileWithCache(raw)
@@ -209,7 +213,9 @@ export class ExpressionParser {
       const child = (node as unknown as Record<string, unknown>)[key]
       const children = Array.isArray(child) ? child : [child]
       for (const entry of children) {
-        if (isNode(entry)) this.normalizeTree(entry, inCondition, renames, context, nestedJs)
+        if (!isNode(entry)) continue
+        if (!nestedJs && isValuePosition(node, key)) this.importedConstants.substitute(entry, context)
+        this.normalizeTree(entry, inCondition, renames, context, nestedJs)
       }
     }
   }

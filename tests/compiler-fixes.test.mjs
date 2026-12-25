@@ -7,12 +7,12 @@ import { ReactComponentCompiler } from '#dist/infra/adapters/compilers/react/com
 import { ParsingContext } from '#dist/core/entities/parsing-context.js'
 import { ComponentRegistry, DirectiveScanner } from '#dist/application/services/component-registry.js'
 import { ASTParser } from '#dist/infra/adapters/parsers/babel/ASTParser.js'
+import { makeImportReader } from '#tests/helpers.mjs'
 
 const scanner = () => new DirectiveScanner(new ASTParser())
 const detectDirectives = (source) => scanner().scan(source)
 
-const expressions = () =>
-  new ExpressionParser(new EsbuildCompiler(), { getCssModules: () => new Map() }, { isMapCallExpression: () => false })
+const expressions = () => new ExpressionParser(new EsbuildCompiler(), makeImportReader(), { isMapCallExpression: () => false })
 
 test('expression normalization preserves punctuation, operators and escapes inside strings', () => {
   for (const value of ['Ready?', 'a && b || c === d', 'x?.y.includes(z)', 'say "Hi?"', "it's fine?"]) {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { parseExpression } from '@babel/parser'
 import { ExpressionParser } from '#dist/infra/adapters/parsers/babel/liquid/expression-parser.js'
 import { EsbuildCompiler } from '#dist/infra/adapters/compilers/esbuild/esbuild-compiler.js'
+import { makeImportReader } from '#tests/helpers.mjs'
 
 function countingParser(counter) {
   const real = new EsbuildCompiler()
@@ -13,7 +14,7 @@ function countingParser(counter) {
     },
     build: (options) => real.build(options),
   }
-  return new ExpressionParser(compiler, { getCssModules: () => new Map() }, { isMapCallExpression: () => false })
+  return new ExpressionParser(compiler, makeImportReader(), { isMapCallExpression: () => false })
 }
 
 const parse = (source) => parseExpression(source, { plugins: ['jsx', 'typescript'] })

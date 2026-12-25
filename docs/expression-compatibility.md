@@ -58,6 +58,17 @@ hatches. Attribute output still receives HTML escaping. The legacy unquoted
 single-brace filter syntax with filter arguments remains supported through
 preprocessing; new TSX should prefer supported helper calls.
 
+### Imported constants
+
+An imported binding used as a value in Liquid output is replaced by its exported
+value when that value is a string, number or boolean and the module resolves
+statically, so `{LABEL}` renders `Sale` instead of the undefined Liquid variable
+`LABEL`. Callee, property and JSX name positions are untouched, so imported
+helpers keep their filter translation. Imports that resolve to objects or arrays,
+or that cannot be resolved statically, still reach the output as a Liquid
+variable name; pass those as props or render their properties individually.
+React island props keep their own resolution, which serializes static objects.
+
 ## String operations
 
 - `.slice(start)` explicitly supplies a length to Liquid, preserving the tail

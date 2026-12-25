@@ -5,6 +5,10 @@ import { SchemaExtractor } from '#dist/infra/adapters/parsers/babel/schema/schem
 import { ImportResolver } from '#dist/infra/adapters/parsers/babel/liquid/import-resolver.js'
 import { ModuleResolver } from '#dist/infra/adapters/fs/module-resolver.js'
 import { SilentLogger } from '#dist/shared/logger.js'
+import { compile } from '#dist/compiler.js'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 
 const makeExtractor = (fs) => new SchemaExtractor(fs, new ModuleResolver(fs), new SilentLogger())
 
@@ -90,3 +94,39 @@ for (const scenario of [
     assert.equal(new ImportResolver(makeExtractor(fs)).resolveExternalVariable('@/data', 'value', '/theme/app/Card.tsx'), 'resolved')
   })
 }
+
+test('imported scalar constants are inlined into Liquid output instead of becoming undefined variables', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'liquidify-imports-'))
+  writeFileSync(path.join(directory, 'labels.ts'), 'export const LABEL = "Sale"\nexport const LIMIT = 4\nexport const WIDE = true\n')
+  writeFileSync(path.join(directory, 'config.ts'), 'export const SLIDER = { loop: true }\n')
+  const source = [
+    '"use snippets"',
+    'import { LABEL, LIMIT, WIDE } from "./labels"',
+    'import { SLIDER } from "./config"',
+    'export default function Card(){',
+    '  return (<div data-wide={WIDE} data-limit={LIMIT}><span title={LABEL}>{LABEL}</span><b>{SLIDER}</b></div>)',
+    '}',
+  ].join('\n')
+  writeFileSync(path.join(directory, 'Card.tsx'), source)
+  const result = await compile(source, { cwd: directory, filename: 'Card.tsx' })
+  assert.deepEqual(result.diagnostics, [])
+  assert.match(result.liquid, /assign liquidify_attribute_0 = "Sale"/)
+  assert.match(result.liquid, /\{\{ "Sale" \| escape \}\}/)
+  assert.match(result.liquid, /data-limit="\{\{ 4 \| escape \}\}"/)
+  assert.match(result.liquid, /data-wide="\{\{ true \| escape \}\}"/)
+  for (const name of ['LABEL', 'LIMIT', 'WIDE']) assert.doesNotMatch(result.liquid, new RegExp(name))
+  assert.match(result.liquid, /\{\{ SLIDER \| escape \}\}/)
+})
+
+test('imported identifiers in callee position keep their helper translation', async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'liquidify-imports-'))
+  const source = [
+    '"use snippets"',
+    'import { money } from "liquidify"',
+    'export default function Price(){ return <p>{money(product.price)}</p> }',
+  ].join('\n')
+  writeFileSync(path.join(directory, 'Price.tsx'), source)
+  const result = await compile(source, { cwd: directory, filename: 'Price.tsx' })
+  assert.deepEqual(result.diagnostics, [])
+  assert.match(result.liquid, /product\.price \| money/)
+})
