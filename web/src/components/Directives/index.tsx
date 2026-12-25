@@ -250,7 +250,7 @@ export default function Directives() {
       </div>
 
       <DirectiveCard
-        id="diretiva-schema-css"
+        id="schema-forms"
         className={styles.equivCard}
         name={pt ? "Schema e CSS: formas aceitas" : "Schema and CSS: accepted forms"}
         gen={pt ? "vale a última declaração de schema" : "last schema declaration wins"}
@@ -267,7 +267,7 @@ export default function Directives() {
       </DirectiveCard>
 
       <DirectiveCard
-        id="diretiva-equivalencias"
+        id="equivalences"
         className={styles.equivCard}
         name={pt ? "TSX → Liquid: equivalências" : "TSX → Liquid: equivalences"}
         gen={pt ? "leia lado a lado antes de escrever" : "read side by side before writing"}

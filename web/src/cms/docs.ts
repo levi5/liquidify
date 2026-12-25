@@ -60,7 +60,7 @@ export const DOCS_CHAPTERS: Chapter[] = [
     sections: [
       { id: "prerequisites", title: { en: "Prerequisites", "pt-BR": "Pré-requisitos" }, terms: ["node", "shopify cli", "dev store", "requirements"] },
       { id: "install", title: { en: "Generate and run the theme", "pt-BR": "Gerar e rodar o tema" }, match: ["Start with a runnable theme", "Comece com um tema executível"], terms: ["npx", "init", "install", "preview", "store"] },
-      { id: "folder", title: { en: "The folder before editing", "pt-BR": "A pasta antes de editar" }, terms: ["structure", "tree", "src/app", "layout", "templates"] },
+      { id: "folder", title: { en: "The folder before editing", "pt-BR": "A pasta antes de editar" }, match: ["2. Understand the folder before editing", "2. Entenda a pasta antes de editar"], terms: ["structure", "tree", "src/app", "layout", "templates"] },
       { id: "daily-loop", title: { en: "Daily workflow", "pt-BR": "Fluxo diário" }, match: ["Daily workflow", "Fluxo diário"], terms: ["watch", "dev", "typecheck", "theme check"] },
       { id: "checkpoint", title: { en: "First checkpoint", "pt-BR": "Primeiro checkpoint" }, terms: ["verify", "generated", "output"] },
     ],
@@ -132,7 +132,7 @@ export const DOCS_CHAPTERS: Chapter[] = [
     },
     sections: [
       { id: "composition", title: { en: "Composition model", "pt-BR": "Modelo de composição" }, terms: ["layout", "theme.liquid", "content_for_layout", "templates"] },
-      { id: "json-templates", title: { en: "JSON templates control the page", "pt-BR": "Templates JSON controlam a página" }, terms: ["index.json", "order", "sections", "blocks"] },
+      { id: "json-templates", title: { en: "JSON templates control the page", "pt-BR": "Templates JSON controlam a página" }, match: ["JSON template controls the page", "Template JSON controla a página"], terms: ["index.json", "order", "sections", "blocks"] },
       { id: "theme-editor", title: { en: "Theme Editor", "pt-BR": "Theme Editor" }, terms: ["settings", "merchants", "blocks", "app"] },
       { id: "admin-data", title: { en: "Data you configure in Admin", "pt-BR": "Dados que você configura no Admin" }, terms: ["products", "collections", "menus", "filters", "policies", "languages"] },
     ],
