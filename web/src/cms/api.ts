@@ -13,7 +13,7 @@ export const API_CHAPTERS: Chapter[] = [
     sections: [
       { id: "commands", title: { en: "Commands and flags", "pt-BR": "Comandos e flags" }, terms: ["--watch", "--force", "--config", "--quiet", "--no-banner", "--version", "--help", "-w", "-f", "-V", "-h"] },
       { id: "init", title: { en: "Safe initialization", "pt-BR": "Inicialização segura" }, terms: ["init", "template", "overwrite", "symlink"] },
-      { id: "builder-api", title: { en: "Builder API", "pt-BR": "API do builder" }, match: ["Builder e eventos", "Builder and events"], terms: ["makeLiquidifyBuilder", "build", "dispose", "on"] },
+      { id: "builder-api", title: { en: "Builder API", "pt-BR": "API do builder" }, match: ["Builder e eventos", "Builder and events", "CLI and programmatic API", "CLI e API programática"], terms: ["makeLiquidifyBuilder", "build", "dispose", "on"] },
       { id: "builder-events", title: { en: "Builder events", "pt-BR": "Eventos do builder" }, match: ["Eventos do builder", "Builder events"], terms: ["build:start", "build:end", "build:failed", "file:change", "error"] },
       { id: "builder-methods", title: { en: "Builder methods", "pt-BR": "Métodos do builder" }, match: ["Métodos do builder", "Builder methods"], terms: ["watch", "disposeSync", "EventEmitter"] },
       { id: "ci", title: { en: "Project scripts and CI", "pt-BR": "Scripts de projeto e CI" }, terms: ["npm scripts", "github actions", "pipeline"] },
