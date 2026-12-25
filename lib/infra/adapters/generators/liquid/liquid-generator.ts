@@ -1,6 +1,7 @@
 import type { OutputManifest } from '@adapters/generators/liquid/output-manifest'
 import { buildLiquidContent } from '@adapters/generators/liquid/liquid-content'
 import { IslandStylesheetWriter } from '@adapters/generators/liquid/island-stylesheet'
+import { IGNORE_FILE, ensureShopifyIgnore } from '@adapters/generators/liquid/shopify-ignore'
 import { join, resolve, relative, isAbsolute } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { _match, _try, _Array } from 'funcio'
@@ -18,6 +19,7 @@ export class LiquidFileSystemGenerator implements IGenerator {
   private readonly options: ResolvedGeneratorOptions
   private readonly islandStylesheets: IslandStylesheetWriter
   private inBuild = false
+  private ignoreChecked = false
   private pendingTouch = false
   private writeChain: Promise<unknown> = Promise.resolve()
 
@@ -38,6 +40,7 @@ export class LiquidFileSystemGenerator implements IGenerator {
       snippetsDir: options.snippetsDir || join(options.outputDir, 'snippets'),
       assetsDir: options.assetsDir || join(options.outputDir, 'assets'),
       force: options.force,
+      manageIgnoreFile: options.manageIgnoreFile,
     }
     this.islandStylesheets = new IslandStylesheetWriter({
       assetsDir: this.options.assetsDir,
@@ -376,12 +379,25 @@ export class LiquidFileSystemGenerator implements IGenerator {
   private async ensureDirectories(): Promise<void> {
     const dirs = [this.options.sectionsDir, this.options.assetsDir, this.options.snippetsDir, this.options.blocksDir]
     await _Array.forEachAsync(dirs, (dir) => this.ensureDirectory(dir))
+    await this.ensureIgnoredInternals()
     const result = await _try.async(async () => {
       await this.fileSystem.utimes(this.options.outputDir, new Date(), new Date())
     })
     result.match({
       right: () => undefined,
       left: (error) => this.logger.error('Failed to touch output directory', error),
+    })
+  }
+
+  private async ensureIgnoredInternals(): Promise<void> {
+    if (this.options.manageIgnoreFile !== true || this.ignoreChecked) return
+    this.ignoreChecked = true
+    const result = await _try.async(() => ensureShopifyIgnore(this.fileSystem, this.options.outputDir))
+    result.match({
+      right: (added) => {
+        if (added.length > 0) this.logger.info(`Added ${added.length} Liquidify pattern(s) to ${IGNORE_FILE}.`)
+      },
+      left: (error) => this.logger.warn(`Failed to update ${IGNORE_FILE}: ${(error as Error).message}`),
     })
   }
 
