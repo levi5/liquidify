@@ -27,6 +27,14 @@ export function makeParser() {
   })
 }
 
+export function makeImportReader(values = {}) {
+  return {
+    getImports: () => new Map(Object.entries(values).map(([name, value]) => [name, { source: `./${name}`, specifierName: name, value }])),
+    getCssModules: () => new Set(),
+    resolveExternalVariable: (source) => values[source.replace('./', '')] ?? null,
+  }
+}
+
 export async function captureConsole(fn) {
   const warns = []
   const errors = []

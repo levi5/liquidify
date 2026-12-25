@@ -109,6 +109,19 @@ Theme Check reported 60 files inspected with no offenses in each.
 Per-island extraction duplicates a rule shared by two islands into both files, in
 the same way their shared JavaScript is already duplicated between bundles.
 
+## Source mapping coverage
+
+`compile()` previously discarded every mapping for a source containing the word
+`import`. Emissions are attributed to the file whose parsing context produced
+them, so the entry file's own ranges are reported while any other file's
+emissions are excluded. Mappings still require the emitted text to occur exactly
+once in the output, which is what makes a reported range sound.
+
+Local validation on Node 24.21.0 after that change recorded 443 passing ordinary
+tests (one new case compiling a source with a resolvable import), clean
+lint/typechecks, the byte-stable example snapshot, 36 passing Studio/example UI
+checks without updated screenshots, and no vulnerabilities in `pnpm audit`.
+
 ## Not completed by this iteration
 
 These items require further implementation/validation and must not be described
@@ -116,8 +129,11 @@ as shipped:
 
 - Persistent disk/AST caching and reusable esbuild contexts for changing virtual
   React entries. The current cache is per builder and bundling still uses `build()`.
-- TSX-to-Liquid source mapping and fine-grained parser/bundler profiling; current
-  maps cover bundled JavaScript. Project-level per-phase wall-clock timing is now
+- Complete TSX-to-Liquid source mapping and fine-grained parser/bundler profiling.
+  Opt-in partial mappings exist for `compile()` and Studio project previews,
+  including sources that declare imports, but ambiguous or preprocessed emissions
+  are still omitted and CLI build diagnostics do not consume them. Bundled
+  JavaScript keeps its ordinary maps. Project-level per-phase wall-clock timing is
   available through [build observability](build-observability.md).
 - Plugin import-resolution/source-transform middleware; current hooks cover
   lifecycle and parsed-component generation.

@@ -5,11 +5,11 @@ import { LiquidAttributeConverter } from '#dist/infra/adapters/parsers/babel/liq
 import { ExpressionParser } from '#dist/infra/adapters/parsers/babel/liquid/expression-parser.js'
 import { EsbuildCompiler } from '#dist/infra/adapters/compilers/esbuild/esbuild-compiler.js'
 import { ParsingContext } from '#dist/core/entities/parsing-context.js'
-import { makeParser } from '#tests/helpers.mjs'
+import { makeImportReader, makeParser } from '#tests/helpers.mjs'
 
 function converter() {
   const compiler = new EsbuildCompiler()
-  const parser = new ExpressionParser(compiler, { getCssModules: () => new Map() }, { isMapCallExpression: () => false })
+  const parser = new ExpressionParser(compiler, makeImportReader(), { isMapCallExpression: () => false })
   return new LiquidAttributeConverter(parser)
 }
 

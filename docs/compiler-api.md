@@ -33,9 +33,12 @@ For standalone tooling, `liquidMappings: true` requests optional
 zero-based, end-exclusive UTF-16 offsets into the exact input and output strings.
 These are partial mappings from actual parser emissions, not a standard source
 map: duplicated/ambiguous or reformatted emissions are omitted. For conditions
-and loops, the Liquid range may cover only the opening tag. Imports or Liquid
-syntax requiring preprocessing disable mappings for the file. An empty list does
-not mean there were no transformations. This option does not alter Liquid output.
+and loops, the Liquid range may cover only the opening tag. Sources that declare
+imports are mapped; only the compiled entry file's own emissions are reported,
+because offsets refer to the input string you passed. Liquid syntax requiring
+preprocessing still disables mappings for the file, since preprocessing shifts
+those offsets. An empty list does not mean there were no transformations. This
+option does not alter Liquid output.
 
 This is a single-component API, not a replacement for project discovery. Use a
 project builder when components reference other registered React islands.

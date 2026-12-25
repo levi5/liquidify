@@ -19,8 +19,16 @@ export class LiquidMappingCollector {
   }
 
   resolve(source: string, liquid: string, file?: string): LiquidSourceMapping[] {
+    return this.collect(source, liquid, (entry) => entry.file === file)
+  }
+
+  resolveEntry(source: string, liquid: string, file?: string): LiquidSourceMapping[] {
+    return this.collect(source, liquid, (entry) => entry.file === file || entry.file === undefined)
+  }
+
+  private collect(source: string, liquid: string, accepts: (entry: { file?: string }) => boolean): LiquidSourceMapping[] {
     const result: LiquidSourceMapping[] = []
-    const emissions = file ? this.emissions.filter((entry) => entry.file === file) : this.emissions
+    const emissions = this.emissions.filter(accepts)
     for (const emission of emissions.slice(0, 2000)) {
       if (emission.start < 0 || emission.end > source.length || emission.start >= emission.end) continue
       let output = emission.output

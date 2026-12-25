@@ -4,6 +4,7 @@ import { _match, _try } from 'funcio'
 import type { IFileSystem } from '@core/protocols/file-system'
 import { ValidationError } from '@core/errors/validation-error'
 import { SOURCE_EXTENSIONS as extensions } from '@shared/liquid-constants'
+import { ContentMemo } from '@shared/content-memo'
 
 interface ResolvedConfig {
   baseUrl?: string
@@ -11,6 +12,7 @@ interface ResolvedConfig {
   paths: Record<string, string[]>
 }
 
+const CANDIDATE_CACHE_LIMIT = 20000
 const JSON_TOKEN_PATTERN = /("(?:\\.|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/)/g
 const JSON_TRAILING_COMMA_PATTERN = /("(?:\\.|[^"\\])*")|,(\s*[}\]])/g
 
@@ -75,9 +77,22 @@ function configObject(node: ConfigNode): unknown {
 }
 
 export class ModuleResolver {
+  private readonly parsedConfigs = new ContentMemo<Record<string, unknown>>()
+  private readonly candidateLists = new Map<string, string[]>()
+
   constructor(private readonly fs: IFileSystem) {}
 
   public candidates(specifier: string, importer: string): string[] {
+    const key = `${specifier}\u0000${path.dirname(importer)}`
+    const cached = this.candidateLists.get(key)
+    if (cached !== undefined) return cached
+    const computed = this.computeCandidates(specifier, importer)
+    if (this.candidateLists.size >= CANDIDATE_CACHE_LIMIT) this.candidateLists.clear()
+    this.candidateLists.set(key, computed)
+    return computed
+  }
+
+  private computeCandidates(specifier: string, importer: string): string[] {
     const bases = _match(specifier.startsWith('.') || path.isAbsolute(specifier))
       .with(true, () => [path.resolve(path.dirname(importer), specifier)])
       .with(false, () => this.aliasBases(specifier, importer))
@@ -175,14 +190,7 @@ export class ModuleResolver {
       .with(false, () => undefined)
       .exec()
     visited.add(file)
-    const config = _try
-      .sync(() => configValue(parseExpression(stripJsonComments(this.fs.readFileSync(file)))) as Record<string, unknown>)
-      .match({
-        right: (value) => value ?? {},
-        left: (error) => {
-          throw new ValidationError(`Invalid tsconfig: ${error.message}`, file)
-        },
-      })
+    const config = this.parseConfig(file)
     const inherited = this.inheritedConfig(config, file, visited, onDiscover)
     const options = (config.compilerOptions ?? {}) as Record<string, unknown>
     return {
@@ -196,6 +204,30 @@ export class ModuleResolver {
         .exec() as string,
       paths: (options.paths ?? inherited.paths) as Record<string, string[]>,
     }
+  }
+
+  private parseConfig(file: string): Record<string, unknown> {
+    const raw = _try
+      .sync(() => this.fs.readFileSync(file))
+      .match({
+        right: (value) => value,
+        left: (error) => {
+          throw new ValidationError(`Invalid tsconfig: ${error.message}`, file)
+        },
+      })
+    const cached = this.parsedConfigs.peek(file, raw)
+    if (cached !== undefined) return cached
+    this.candidateLists.clear()
+    return this.parsedConfigs.get(file, raw, () =>
+      _try
+        .sync(() => configValue(parseExpression(stripJsonComments(raw))) as Record<string, unknown>)
+        .match({
+          right: (value) => value ?? {},
+          left: (error) => {
+            throw new ValidationError(`Invalid tsconfig: ${error.message}`, file)
+          },
+        }),
+    )
   }
 
   private inheritedConfig(

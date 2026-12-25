@@ -6,9 +6,10 @@ import { ExpressionParser } from '#dist/infra/adapters/parsers/babel/liquid/expr
 import { LiquidVariableParser } from '#dist/infra/adapters/parsers/babel/liquid/variable-parser.js'
 import { EsbuildCompiler } from '#dist/infra/adapters/compilers/esbuild/esbuild-compiler.js'
 import { ParsingContext } from '#dist/core/entities/parsing-context.js'
+import { makeImportReader } from '#tests/helpers.mjs'
 
 function expressions() {
-  return new ExpressionParser(new EsbuildCompiler(), { getCssModules: () => new Map() }, { isMapCallExpression: () => false })
+  return new ExpressionParser(new EsbuildCompiler(), makeImportReader(), { isMapCallExpression: () => false })
 }
 
 test('template expressions preserve interpolation, filters and renames', () => {
