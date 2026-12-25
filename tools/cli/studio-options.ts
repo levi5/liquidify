@@ -14,6 +14,16 @@ export function studioPort(argumentsList: string[]): { port?: number } {
     .exec()
 }
 
+export function watchStudioPort(argumentsList: string[]): { studioPort?: number } {
+  const index = argumentsList.findIndex((value) => value === '--studio-port' || value.startsWith('--studio-port='))
+  if (index < 0) return {}
+  const flag = argumentsList[index]
+  const studioPort = Number(flag.includes('=') ? flag.slice(flag.indexOf('=') + 1) : argumentsList[index + 1])
+  if (!Number.isInteger(studioPort) || studioPort < 0 || studioPort > 65535)
+    throw new Error('--studio-port requires an integer between 0 and 65535.')
+  return { studioPort }
+}
+
 export function validateStudioFlags(argumentsList: string[]): void {
   if (argumentsList[0] !== 'studio') return
   const allowed = new Set(['studio', '--config', '--port', '--quiet', '-q', '--no-banner', '--json', '--no-plugins', '--help', '-h'])

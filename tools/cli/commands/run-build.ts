@@ -4,6 +4,7 @@ import { loadConfig } from '#dist/infra/adapters/config/config-loader.js'
 import { previewProject } from '#dist/main/preview.js'
 import { SilentLogger } from '#dist/shared/logger.js'
 import { BuildSession } from '#cli/build-session'
+import { StudioLiveChannel } from '#dist/presentation/studio/live.js'
 
 export async function runBuild(options: ParsedCliArgs): Promise<void> {
   const reporter = new BuildReporter(options)
@@ -21,10 +22,23 @@ export async function runBuild(options: ParsedCliArgs): Promise<void> {
     }
     return
   }
-  const session = new BuildSession(options, reporter)
+  const channel = options.studio ? new StudioLiveChannel() : undefined
+  const studio = channel
+    ? await (await import('#dist/presentation/studio/server.js')).startStudio({
+        cwd: process.cwd(),
+        configPath: options.configPath,
+        port: options.studioPort,
+        live: channel,
+        mode: options.mode,
+      })
+    : undefined
+  if (studio) reporter.studioReady(studio.url)
+  const session = new BuildSession(options, reporter, channel)
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
   const shutdown = async (): Promise<void> => {
+    channel?.close()
     await session.dispose()
+    await studio?.close()
     for (const signal of signals) process.removeListener(signal, handleSignal)
   }
   const handleSignal = (): void => {

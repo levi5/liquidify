@@ -1,5 +1,5 @@
 import { validateCliArgs } from '#cli/validate-args'
-import { studioPort, validateStudioFlags } from '#cli/studio-options'
+import { studioPort, watchStudioPort, validateStudioFlags } from '#cli/studio-options'
 export { formatHelp } from '#cli/help'
 
 export type CliCommand = 'help' | 'init' | 'build' | 'version' | 'check' | 'doctor' | 'generate' | 'theme-check' | 'studio'
@@ -22,6 +22,8 @@ export interface ParsedCliArgs {
   mode?: 'development' | 'production'
   sourcemap?: boolean
   port?: number
+  studio?: boolean
+  studioPort?: number
 }
 
 const VERSION_FLAGS = new Set(['--version', '-V'])
@@ -49,7 +51,9 @@ export function parseCliArgs(args: string[]): ParsedCliArgs {
     ...(normalized.includes('--sourcemap') ? { sourcemap: true } : {}),
     ...parseMode(normalized),
     ...parseConcurrency(normalized),
+    ...(normalized.includes('--studio') ? { studio: true } : {}),
     ...studioPort(normalized),
+    ...watchStudioPort(normalized),
   }
   const common = { watch, force, configPath, noBanner, quiet, ...additional }
   if (normalized.some((arg) => VERSION_FLAGS.has(arg))) {
@@ -79,6 +83,9 @@ export function parseCliArgs(args: string[]): ParsedCliArgs {
   const command = ['check', 'doctor', 'generate', 'theme-check', 'studio'].includes(normalized[0]) ? (normalized[0] as CliCommand) : 'build'
   if (additional.explain && command !== 'build' && command !== 'check') throw new Error('--explain is only supported for build and check.')
   if (watch && (command !== 'build' || additional.dryRun)) throw new Error('--watch is only supported for builds that write output.')
+  if (additional.studio && (command !== 'build' || !watch || additional.dryRun))
+    throw new Error('--studio requires a watch build: liquidify build --watch --studio.')
+  if (additional.studioPort !== undefined && !additional.studio) throw new Error('--studio-port requires --studio.')
   return { command, ...common, initArgs: command === 'generate' ? positionalArguments(normalized.slice(1)) : [] }
 }
 

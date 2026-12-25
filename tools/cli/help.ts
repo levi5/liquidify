@@ -28,6 +28,8 @@ export function formatHelp(): string {
     --profile       Show total and per-phase build time
     --explain       Explain why source entries were rebuilt
     --port <number> Studio port (default: 4174)
+    --studio        Open Studio attached to a watch build (requires --watch)
+    --studio-port <number>  Port for the attached Studio (default: 4174)
     --mode <name>   development or production (default: production)
     --sourcemap     Include inline JavaScript sourcemaps
     --version, -V   Show version

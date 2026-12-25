@@ -24,7 +24,7 @@
   <main id="workspace">
     <header class="topbar">
       <span>Workspace <span class="slash">/</span> <strong id="project-name">Connecting…</strong></span>
-      <div class="topbar-tools"><button id="open-commands" class="secondary compact"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 5 3 3-3 3"/><path d="M9 11h3"/></svg>Commands <kbd>⌘ / Ctrl K</kbd></button><span class="safe-badge">READ ONLY</span></div>
+      <div class="topbar-tools"><button id="open-commands" class="secondary compact"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 5 3 3-3 3"/><path d="M9 11h3"/></svg>Commands <kbd>⌘ / Ctrl K</kbd></button><span id="safe-badge" class="safe-badge">READ ONLY</span></div>
     </header>
     <section class="intro">
       <p class="eyebrow">COMPILER WORKBENCH</p>
@@ -32,6 +32,20 @@
       <p id="operation-description">Inspect what your code becomes, before it reaches your theme.</p>
     </section>
     <div class="project-strip"><span><span class="muted">SOURCE</span> <code id="components-path">—</code></span><span><span class="muted">OUTPUT</span> <code id="output-path">—</code></span><span>Plugins disabled</span></div>
+    <section id="live-strip" class="live-strip" data-status="starting" hidden aria-label="Watch session">
+      <div class="live-head">
+        <span class="live-state"><span class="live-dot"></span><strong id="live-status">Connecting</strong></span>
+        <span id="live-detail" class="live-detail" aria-live="polite"></span>
+        <label class="check-label"><input id="live-auto" type="checkbox" checked> Re-run after each rebuild</label>
+        <button id="live-rerun" class="secondary compact" type="button">Re-run now</button>
+      </div>
+      <p id="live-stale" class="live-stale" hidden>The theme was rebuilt on disk. This result is from an earlier build.</p>
+      <details id="live-activity-details">
+        <summary>Watch activity <span id="live-activity-count" class="file-label"></span></summary>
+        <ul id="live-activity" class="live-activity"></ul>
+        <p class="section-note">Events come from the attached watch build, which writes real files. Studio operations remain read-only and in memory.</p>
+      </details>
+    </section>
     <div class="action-bar"><p id="status" role="status" aria-live="polite">Ready when you are.</p><div><button id="cancel" class="secondary" disabled><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 4 8 8"/><path d="m12 4-8 8"/></svg>Cancel</button><button id="execute" class="primary"><svg class="button-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 3.5v9l7-4.5-7-4.5Z"/></svg>Run operation</button></div></div>
     <section id="diagnostics" aria-label="Diagnostics"></section>
     <div class="workbench">
