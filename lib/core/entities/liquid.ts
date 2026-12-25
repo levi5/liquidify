@@ -5,6 +5,7 @@ export interface GeneratorOptions {
   snippetsDir?: string
   assetsDir?: string
   force?: boolean
+  manageIgnoreFile?: boolean
 }
 
 export interface ResolvedGeneratorOptions {
@@ -14,4 +15,5 @@ export interface ResolvedGeneratorOptions {
   snippetsDir: string
   assetsDir: string
   force?: boolean
+  manageIgnoreFile?: boolean
 }

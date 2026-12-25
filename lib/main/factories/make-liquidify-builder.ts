@@ -60,12 +60,17 @@ export function makeLiquidifyBuilder(configuration: LiquidifyConfig, dependencie
 
   const fingerprint = buildFingerprint(options)
   const cache =
-    options.cache === false || dependencies.fileSystem !== undefined || (options.plugins ?? []).length > 0
+    options.cache === false || dependencies.fileSystem !== undefined
       ? undefined
       : new BuildCache(new FileBuildCacheStore(buildCacheDirectory(projectRoot), `${projectRoot}\u0000${fingerprint}`), fingerprint)
   const scanner = new DirectiveScanner(astParser)
   const manifest = new OutputManifest(options.output, fileSystem, logger, { force: options.force })
-  const generator = new LiquidFileSystemGenerator({ outputDir: options.output, force: options.force }, fileSystem, logger, manifest)
+  const generator = new LiquidFileSystemGenerator(
+    { outputDir: options.output, force: options.force, manageIgnoreFile: dependencies.fileSystem === undefined },
+    fileSystem,
+    logger,
+    manifest,
+  )
   const plugins = new PluginRunner(logger)
   const useCase = new TranspileFileUseCase(parser, generator, new ValidationService(new SchemaValidator()), plugins)
 
@@ -91,6 +96,8 @@ export function makeLiquidifyBuilder(configuration: LiquidifyConfig, dependencie
   for (const plugin of options.plugins ?? []) {
     builder.registerPlugin(plugin)
   }
+
+  if (cache !== undefined && !plugins.cacheSafe) cache.disable()
 
   return builder
 }
