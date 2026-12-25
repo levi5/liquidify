@@ -1,6 +1,7 @@
 import type { CompileResult } from '@core/entities/compile-result'
 import type { Diagnostic, ProjectBuildResult } from '@core/entities/build-result'
 import type { StudioInspectionResult, StudioOutputFile } from '@core/entities/studio-inspection'
+import type { StudioLiveDescription } from '@core/entities/studio-live'
 
 export type StudioOperation = 'inspect' | 'compile' | 'check' | 'preview' | 'doctor'
 
@@ -51,4 +52,5 @@ export interface StudioSession {
   components: string
   output: string
   operations: StudioOperationDescription[]
+  live?: StudioLiveDescription
 }

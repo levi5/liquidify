@@ -17,6 +17,51 @@ Open the printed `http://127.0.0.1:4174` URL. Use `--port 0` for an available
 ephemeral port, `--json` for a machine-readable readiness message, and Ctrl+C
 to stop the server.
 
+## Live watch session
+
+Studio can attach to a real watch build instead of waiting for manual runs:
+
+```sh
+liquidify build --watch --studio
+liquidify build --watch --studio --studio-port 0
+```
+
+`--studio` requires `--watch` on a build that writes output; it is rejected for
+`check`, `--dry-run` and the standalone `studio` command. `--json` adds a
+`{"status":"studio","url":…}` line to the NDJSON stream.
+
+The watch build keeps writing your theme and running your plugins. Studio's own
+operations do not change: they still run in a separate in-memory worker with
+plugins disabled and no file writes, which is why the badge reads
+**READ ONLY · WATCH WRITES**.
+
+The live strip above the action bar shows:
+
+- The session state — connecting, live, building or attention — with the last
+  event, such as the changed file or the duration of the last rebuild.
+- **Watch activity**: the last 20 events, replayed from the server's last 50 on
+  connect. Dropped older events are labelled.
+- A stale notice when the theme is rebuilt on disk after the displayed result.
+  It appears only when a result is on screen, not before the first run.
+- **Re-run after each rebuild**, remembered per browser, and **Re-run now**.
+
+Events carry counts only — files, rebuilt, skipped, outputs, error and warning
+totals, duration and up to 50 output paths. Diagnostic messages and file
+contents are never streamed; filenames and failure messages are truncated.
+
+Auto re-run compiles the project **again** in the Studio worker; it does not
+reuse the watch builder or read what the watch wrote. Expect two independent
+compilations, and expect counts to differ from the terminal when your project
+uses plugins, which Studio disables. Rebuild explanations still describe that
+fresh Studio build, not the watch session's incremental decisions.
+
+The stream is a Server-Sent Events response on `/api/events`, read with `fetch`
+so the session token stays in a header. It requires the same token, Host and
+Origin checks as every other API call, allows 8 concurrent connections, sends a
+comment heartbeat every 15 seconds and drops a client that stops reading. When
+the watch session stops, Studio says so and keeps working offline; it reconnects
+up to five times after an unexpected disconnect.
+
 ## Operations
 
 - **Theme inspector** is the default workspace. It discovers real theme sources,
@@ -44,8 +89,8 @@ to stop the server.
   not a replacement for Shopify Theme Check.
 
 Each project operation creates a fresh builder. Rebuild explanations describe
-that run, so `initial` reasons are expected; Studio is not an incremental watch
-session.
+that run, so `initial` reasons are expected; Studio's own operations are not an
+incremental watch session, even when it is attached to one.
 
 ## Inspect a real component
 

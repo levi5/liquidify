@@ -10,6 +10,7 @@ import { initializeHistory, resetComparison } from '@presentation/studio/client/
 import { observeBuildReview } from '@presentation/studio/client/build-review'
 import { openInspectorSource } from '@presentation/studio/client/theme-inspector'
 import { initializeDebug, setDebugResult } from '@presentation/studio/client/debug'
+import { clearStale, initializeLive } from '@presentation/studio/client/live'
 import { initializeSourceMappings, setSourceMappings } from '@presentation/studio/client/source-mapping'
 import {
   changeProjectSource,
@@ -24,6 +25,7 @@ let inspectionReport: StudioResponse | undefined
 let project: StudioSession
 let controller: AbortController | undefined
 let running = false
+let produced = false
 initializeReportActions()
 initializeDebug()
 initializeSourceMappings()
@@ -56,6 +58,7 @@ function busy(active: boolean): void {
 
 function select(next: StudioOperation): void {
   operation = next
+  produced = false
   selectOperation(project, next)
   get('#status').textContent = 'Ready when you are.'
   get('#diagnostics').replaceChildren()
@@ -102,6 +105,7 @@ function loadProjectSources(): void {
 async function run(): Promise<void> {
   if (running || !project) return
   busy(true)
+  clearStale()
   setReport()
   setDebugResult()
   setSourceMappings()
@@ -132,6 +136,7 @@ async function run(): Promise<void> {
     setDebugResult(result)
     setSourceMappings(result)
     setReport(result)
+    produced = true
     if (!projectCompile) recordRun(result, performance.now() - started, source)
     get('#status').textContent = projectCompile ? projectCompileMessage(result) : resultMessage(result)
   } catch (error) {
@@ -161,6 +166,13 @@ void session()
     )
     select('inspect')
     busy(false)
+    initializeLive(project, {
+      rerun: () => {
+        void run()
+      },
+      isRunning: () => running,
+      hasResult: () => produced,
+    })
     get('#execute').addEventListener('click', () => {
       void run()
     })

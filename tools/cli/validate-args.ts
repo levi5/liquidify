@@ -17,6 +17,7 @@ const BOOLEAN_FLAGS = new Set([
   '--explain',
   '--no-plugins',
   '--sourcemap',
+  '--studio',
 ])
 
 export function validateCliArgs(argumentsList: string[]): void {
@@ -26,12 +27,15 @@ export function validateCliArgs(argumentsList: string[]): void {
     const argument = argumentsList[index]
     if (index === 0 && ['init', 'build', 'check', 'doctor', 'generate', 'theme-check', 'studio'].includes(argument)) continue
     if (BOOLEAN_FLAGS.has(argument)) continue
-    if (['--config', '--concurrency', '--mode', '--port'].includes(argument) || (isInit && ['--template', '-t'].includes(argument))) {
+    if (
+      ['--config', '--concurrency', '--mode', '--port', '--studio-port'].includes(argument) ||
+      (isInit && ['--template', '-t'].includes(argument))
+    ) {
       const value = argumentsList[++index]
       if (!value?.trim() || value.startsWith('-')) throw new Error(`Option ${argument} requires a value.`)
       continue
     }
-    if (/^--(config|concurrency|mode|port)=/.test(argument) || (isInit && /^(--template|-t)=/.test(argument))) {
+    if (/^--(config|concurrency|mode|port|studio-port)=/.test(argument) || (isInit && /^(--template|-t)=/.test(argument))) {
       if (!argument.slice(argument.indexOf('=') + 1).trim()) throw new Error(`Option ${argument.split('=')[0]} requires a value.`)
       continue
     }

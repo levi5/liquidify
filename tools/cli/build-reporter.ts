@@ -23,6 +23,17 @@ export class BuildReporter {
     this.terminal.stop()
   }
 
+  studioReady(url: string): void {
+    this.stop()
+    if (this.options.json) {
+      console.log(JSON.stringify({ status: 'studio', url, live: true, writes: true }))
+      return
+    }
+    if (this.options.quiet) return
+    console.log(this.terminal.line('success', `Liquidify Studio: ${url}`))
+    if (this.terminal.capabilities.rich) console.log('    Live watch session · Studio operations stay read-only\n')
+  }
+
   watching(): void {
     if (this.terminal.capabilities.rich) console.log(this.terminal.line('info', 'Watching for changes · Ctrl+C to stop'))
   }

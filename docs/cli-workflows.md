@@ -37,13 +37,17 @@ liquidify generate snippet Price
 liquidify generate island Quantity
 liquidify theme-check
 liquidify studio
+liquidify build --watch --studio
 ```
 
 ## Validation and previews
 
 `studio` opens a read-only local compiler workspace with standalone compilation,
-project checks and planned output changes. See [Studio](studio.md) for usage,
-security boundaries and limitations.
+project checks and planned output changes. `build --watch --studio` serves the
+same workspace attached to the watch session, streaming real build events to it
+(`--studio-port` selects its port). The watch build still writes output and runs
+plugins; Studio's own operations stay read-only. See [Studio](studio.md) for
+usage, security boundaries and limitations.
 
 `check` compiles and validates the project using an in-memory output overlay.
 `--dry-run` also displays the planned create/update/delete operations. Neither

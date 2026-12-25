@@ -212,6 +212,8 @@ test('Studio compiles safely against the example workspace without layout breaks
   await expect(page.locator('.brand-logo')).toBeVisible()
   expect(await page.locator('.brand-logo').evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true)
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('#live-strip')).toBeHidden()
+  await expect(page.locator('#safe-badge')).toHaveText('READ ONLY')
   await page.getByRole('button', { name: 'Compile TSX', exact: true }).click()
   await standalone(page)
   await page.locator('#source').fill('"use snippets"; export default function Badge() { return <p>{product.title}</p> }')
