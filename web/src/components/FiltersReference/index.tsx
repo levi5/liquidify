@@ -8,6 +8,7 @@ import {
   FILTERS_COPY,
   FORBIDDEN,
   HELPER_EX_DATE,
+  HELPER_EX_SEO,
   HELPER_EX_DEFAULT,
   HELPER_EX_ESCAPE,
   HELPER_EX_JSON,
@@ -87,6 +88,7 @@ export default function FiltersReference() {
           <Snippet code={HELPER_EX_URLS} language="tsx" title="assetUrl / imageUrl / urlEncode / linkTo" />
           <Snippet code={HELPER_EX_MONEY} language="tsx" title="money / moneyWithCurrency / moneyWithoutCurrency / moneyWithoutTrailingZeros / weightWithUnit" />
           <Snippet code={HELPER_EX_DATE} language="tsx" title="date" />
+          <Snippet code={HELPER_EX_SEO} language="tsx" title="structuredData / defaultErrors" />
         </div>
       </div>
 
