@@ -129,8 +129,8 @@ function routeMeta(route: Route, locale: Locale): { title: string; description: 
       .with("example", () => ({
         title: pt ? "Loja de exemplo — Liquidify" : "Example store — Liquidify",
         description: pt
-          ? "Fashion store completa gerada pelo template example: 6 peças reais com TSX, Liquid e CSS."
-          : "Complete fashion store from the example template: 6 real pieces with TSX, Liquid, and CSS.",
+          ? "Fashion store completa gerada pelo tema do init: 6 peças reais com TSX, Liquid e CSS."
+          : "Complete fashion store from the theme the init command ships: 6 real pieces with TSX, Liquid, and CSS.",
       }))
       .with("not-found", () => ({ title: "Not found — Liquidify", description: "Page not found." }))
       .exec(),

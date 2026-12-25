@@ -68,7 +68,7 @@ export const HERO_COPY: Record<Locale, HeroCopy> = {
     action: "Começar pela documentação",
     tutorial: "Tutorial Hello World em 5 min",
     secondary: "Ver a loja example",
-    install: "npx liquidify init minha-loja --template example",
+    install: "npx liquidify init minha-loja",
     demoLabel: "Conversão real do compilador",
     demoFoot: "TSX → Liquid · schema + stylesheet incluídos no build",
     answers: [
@@ -100,7 +100,7 @@ export const HERO_COPY: Record<Locale, HeroCopy> = {
     action: "Start with the docs",
     tutorial: "5-min Hello World tutorial",
     secondary: "See the example store",
-    install: "npx liquidify init my-store --template example",
+    install: "npx liquidify init my-store",
     demoLabel: "Real compiler conversion",
     demoFoot: "TSX → Liquid · schema + stylesheet included in the build",
     answers: [

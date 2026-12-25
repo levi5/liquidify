@@ -204,8 +204,8 @@ export default function Directives() {
       <h2>{pt ? "Diretivas: o que cada TSX vira" : "Directives: what each TSX becomes"}</h2>
       <p className="section-sub">
         {pt
-          ? "A string literal no topo do arquivo decide o que o compilador gera. Eixo tipo (sections/snippets/blocks) = onde o Liquid sai; eixo modo (react/dom/script) = se sai JS junto; modificadores ('use react(id)', 'use context') ajustam a hidratação. Abaixo, cada um com exemplo real do template example."
-          : "A string literal at the top of the file decides what the compiler emits. Type axis (sections/snippets/blocks) = where Liquid goes; mode axis (react/dom/script) = whether JS comes along; modifiers ('use react(id)', 'use context') tune hydration. Below, each with a real example from the example template."}
+          ? "A string literal no topo do arquivo decide o que o compilador gera. Eixo tipo (sections/snippets/blocks) = onde o Liquid sai; eixo modo (react/dom/script) = se sai JS junto; modificadores ('use react(id)', 'use context') ajustam a hidratação. Abaixo, cada um com exemplo real do tema distribuído pelo init."
+          : "A string literal at the top of the file decides what the compiler emits. Type axis (sections/snippets/blocks) = where Liquid goes; mode axis (react/dom/script) = whether JS comes along; modifiers ('use react(id)', 'use context') tune hydration. Below, each with a real example from the theme the init command ships."}
       </p>
 
       <DirectiveCard

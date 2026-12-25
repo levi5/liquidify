@@ -188,7 +188,7 @@ export type BuiltinsCopy = {
 export const BUILTINS_COPY: Record<Locale, BuiltinsCopy> = {
   "pt-BR": {
     title: "Componentes nativos: TSX que vira Liquid",
-    intro: "Importe de liquidify e use Liquid nativo dentro do TSX. Cada primitivo abaixo com exemplo real do template example.",
+    intro: "Importe de liquidify e use Liquid nativo dentro do TSX. Cada primitivo abaixo com exemplo real do tema distribuído pelo init.",
     cards: [
       ["RenderSnippet", "Composição: snippet dentro de snippet/section", "Props viram variáveis do {% render %}. É assim que Card, Shelf e Filtros se combinam."],
       ["RenderSvg", "Ícone inline sem request extra", "O SVG do assets vira inline_asset_content — sem <img>, sem fetch."],
@@ -222,7 +222,7 @@ export const BUILTINS_COPY: Record<Locale, BuiltinsCopy> = {
   },
   en: {
     title: "Built-in components: TSX that becomes Liquid",
-    intro: "Import from liquidify and use native Liquid inside TSX. Each primitive below with a real example from the example template.",
+    intro: "Import from liquidify and use native Liquid inside TSX. Each primitive below with a real example from the theme the init command ships.",
     cards: [
       ["RenderSnippet", "Composition: snippet inside snippet/section", "Props become {% render %} variables. This is how Card, Shelf, and Filters combine."],
       ["RenderSvg", "Inline icon with no extra request", "The asset SVG becomes inline_asset_content — no <img>, no fetch."],
