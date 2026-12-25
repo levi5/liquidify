@@ -55,10 +55,12 @@ export const HELLO_TREE = `my-theme/
 
 export const RUN_CMD = `npx liquidify`;
 
-export const TERMINAL_OK = `✔ Configuration loaded (src: src/components, out: .)
-- Building...
-New file created: sections/hello.liquid
-✔ Build completed successfully!`;
+export const TERMINAL_OK = `  ◇ liquidify v1.1.0-alpha.6
+    TSX → Shopify Liquid
+    ────────────────────────────────
+
+  ✓ Build completed: 1 rebuilt, 0 unchanged.
+    2 outputs · 129 ms`;
 
 export type HelloCopy = {
   title: string;
