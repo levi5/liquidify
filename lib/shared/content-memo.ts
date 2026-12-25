@@ -9,11 +9,6 @@ export class ContentMemo<T> {
     return value
   }
 
-  public peek(key: string, content: string): T | undefined {
-    const cached = this.entries.get(key)
-    return cached !== undefined && cached.content === content ? cached.value : undefined
-  }
-
   public prune(keep: (key: string) => boolean): void {
     for (const key of this.entries.keys()) if (!keep(key)) this.entries.delete(key)
   }

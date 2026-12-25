@@ -83,20 +83,18 @@ export class ModuleResolver {
   constructor(private readonly fs: IFileSystem) {}
 
   public candidates(specifier: string, importer: string): string[] {
-    const key = `${specifier}\u0000${path.dirname(importer)}`
+    const directory = path.dirname(importer)
+    if (!specifier.startsWith('.') && !path.isAbsolute(specifier)) return this.expand(this.aliasBases(specifier, importer))
+    const key = `${specifier}\u0000${directory}`
     const cached = this.candidateLists.get(key)
     if (cached !== undefined) return cached
-    const computed = this.computeCandidates(specifier, importer)
+    const computed = this.expand([path.resolve(directory, specifier)])
     if (this.candidateLists.size >= CANDIDATE_CACHE_LIMIT) this.candidateLists.clear()
     this.candidateLists.set(key, computed)
     return computed
   }
 
-  private computeCandidates(specifier: string, importer: string): string[] {
-    const bases = _match(specifier.startsWith('.') || path.isAbsolute(specifier))
-      .with(true, () => [path.resolve(path.dirname(importer), specifier)])
-      .with(false, () => this.aliasBases(specifier, importer))
-      .exec() as string[]
+  private expand(bases: string[]): string[] {
     return bases.flatMap((base) => [
       base,
       ...extensions.map((ext) => base + ext),
@@ -215,9 +213,6 @@ export class ModuleResolver {
           throw new ValidationError(`Invalid tsconfig: ${error.message}`, file)
         },
       })
-    const cached = this.parsedConfigs.peek(file, raw)
-    if (cached !== undefined) return cached
-    this.candidateLists.clear()
     return this.parsedConfigs.get(file, raw, () =>
       _try
         .sync(() => configValue(parseExpression(stripJsonComments(raw))) as Record<string, unknown>)

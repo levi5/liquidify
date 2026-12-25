@@ -130,3 +130,34 @@ test('imported identifiers in callee position keep their helper translation', as
   assert.deepEqual(result.diagnostics, [])
   assert.match(result.liquid, /product\.price \| money/)
 })
+
+test('cached alias resolution is refreshed when tsconfig paths change', () => {
+  const { files, fs } = fixture()
+  files.set('/theme/src/data.ts', 'export const value = "first"')
+  files.set('/theme/lib/data.ts', 'export const value = "second"')
+  const resolver = new ModuleResolver(fs)
+  assert.equal(resolver.resolve('@/data', '/theme/Card.tsx'), '/theme/src/data.ts')
+  assert.equal(resolver.resolve('@/data', '/theme/Card.tsx'), '/theme/src/data.ts')
+  files.set('/theme/tsconfig.json', '{ "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["lib/*"] } } }')
+  assert.equal(resolver.resolve('@/data', '/theme/Card.tsx'), '/theme/lib/data.ts')
+})
+
+test('candidate caching keeps new files and deletions visible', () => {
+  const { files, fs } = fixture()
+  const resolver = new ModuleResolver(fs)
+  assert.equal(resolver.resolve('./late', '/theme/src/Card.tsx'), null)
+  files.set('/theme/src/late.ts', 'export const value = 1')
+  assert.equal(resolver.resolve('./late', '/theme/src/Card.tsx'), '/theme/src/late.ts')
+  files.delete('/theme/src/late.ts')
+  assert.equal(resolver.resolve('./late', '/theme/src/Card.tsx'), null)
+})
+
+test('unreadable tsconfig keeps reporting a validation error for the same file', () => {
+  const { files, fs } = fixture()
+  const resolver = new ModuleResolver(fs)
+  files.set('/theme/tsconfig.json', '{"extends":"./missing.json"}')
+  assert.throws(
+    () => resolver.resolve('@/data', '/theme/Card.tsx'),
+    (error) => error.name === 'ValidationError' && error.filePath === '/theme/missing.json',
+  )
+})
