@@ -29,9 +29,36 @@ least recently written ones, so repeated option changes do not grow without
 bound.
 
 The cache is written only by builds that own the real filesystem. Builds that
-receive an injected file system, such as Studio previews and `check`, and builds
-with configured plugins neither read nor write it. Set `"cache": false` in the
-configuration to disable it everywhere.
+receive an injected file system, such as Studio previews and `check`, neither
+read nor write it. Set `"cache": false` in the configuration to disable it
+everywhere.
+
+Plugins no longer disable the cache by being present. The fingerprint includes
+every configured plugin's name and the source of its `setup` function, so
+editing a plugin discards the cached analysis. What matters then is the hooks it
+registers:
+
+| Plugin | Cache |
+| --- | --- |
+| Registers only `onBuildStart`, `onBuildEnd`, `onBuildError` or `onDispose` | Used. The hooks run on every build and `onBuildEnd` statistics still cover every discovered file, cached or not. |
+| Registers `onGenerate` | Not used, because a cached file is never generated again and the hook would not run for it. |
+| Registers `onGenerate` and declares `cacheable: true` | Used. Declare it only when the hook is a pure function of the component it receives and skipping it for an unchanged file is correct. |
+
+A theme whose only plugin reports statistics therefore keeps incremental builds
+across processes.
+
+## Internal files and the Shopify CLI
+
+Liquidify writes two internal files inside the theme: the output manifest and a
+short-lived `.liquidify-refresh-*.tmp` that nudges watchers. The Shopify CLI
+rejects names it does not recognise, so a build creates `.shopifyignore` when
+the theme has none and appends only the patterns it is missing, leaving every
+user entry untouched. A theme created by `liquidify init` already ships the
+complete file, and builds on an injected file system write nothing.
+
+Generated directories are created empty. Nothing is placed inside them to keep
+them in git, because the Shopify CLI refuses to serve or push a theme holding a
+`.gitkeep`.
 
 `tsconfig.json` files found during a failed build stay on watch, including missing inherited files. Fixing or creating those files triggers a new compilation attempt.
 

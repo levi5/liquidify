@@ -94,12 +94,18 @@ test('a cache snapshot from other options is not reused', async (t) => {
   assert.equal(result.rebuilt.length, 2)
 })
 
-test('injected file systems and configured plugins never write a cache', async (t) => {
+test('injected file systems never write a cache', async (t) => {
   const overlay = setup(t)
   await overlay.build({ fileSystem: new NodeFileSystem(path.join(overlay.root, 'out')) })
   assert.deepEqual(overlay.cacheFiles(), [])
+})
+
+test('a plugin that can change generated output never writes a cache', async (t) => {
+  const observer = setup(t)
+  await observer.build({}, { plugins: [{ name: 'noop', setup: () => undefined }] })
+  assert.ok(observer.cacheFiles().length > 0, 'a plugin without hooks leaves the cache usable')
   const plugged = setup(t)
-  await plugged.build({}, { plugins: [{ name: 'noop', setup: () => undefined }] })
+  await plugged.build({}, { plugins: [{ name: 'mutator', setup: (context) => context.onGenerate(() => undefined) }] })
   assert.deepEqual(plugged.cacheFiles(), [])
 })
 

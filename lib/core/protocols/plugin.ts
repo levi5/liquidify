@@ -21,5 +21,6 @@ export interface PluginContext {
 
 export interface LiquidifyPlugin {
   name: string
+  cacheable?: boolean
   setup(ctx: PluginContext): void
 }

@@ -21,6 +21,7 @@ function readSnapshot(value: unknown, fingerprint: string): BuildCacheSnapshot |
 }
 
 export class BuildCache {
+  private active = true
   private loaded = false
   private restored?: BuildCacheSnapshot
   private state?: DependencyState
@@ -31,6 +32,10 @@ export class BuildCache {
     private readonly store: BuildCacheStore,
     private readonly fingerprint: string,
   ) {}
+
+  public disable(): void {
+    this.active = false
+  }
 
   public dependencyState(): DependencyState | undefined {
     const snapshot = this.snapshot()
@@ -43,6 +48,7 @@ export class BuildCache {
   }
 
   public component(filePath: string, digest: string): CachedComponent | undefined {
+    if (!this.active) return undefined
     const current = this.components.get(filePath)
     if (current?.digest === digest) return current
     const stored = this.snapshot()?.components[filePath]
@@ -56,6 +62,7 @@ export class BuildCache {
   }
 
   public specifiers(filePath: string, digest: string): string[] | undefined {
+    if (!this.active) return undefined
     const current = this.imports.get(filePath)
     if (current?.digest === digest) return current.values
     const stored = this.snapshot()?.specifiers?.[filePath]
@@ -79,7 +86,7 @@ export class BuildCache {
   }
 
   private flush(): void {
-    if (this.state === undefined) return
+    if (!this.active || this.state === undefined) return
     const snapshot: BuildCacheSnapshot = {
       version: BUILD_CACHE_VERSION,
       fingerprint: this.fingerprint,
@@ -93,6 +100,7 @@ export class BuildCache {
   }
 
   private snapshot(): BuildCacheSnapshot | undefined {
+    if (!this.active) return undefined
     if (this.loaded) return this.restored
     this.loaded = true
     this.restored = _try

@@ -10,6 +10,7 @@ export class PluginRunner {
   private readonly generators: Array<(component: ParsedComponent, filename?: string) => void | Promise<void>> = []
   private readonly disposers: Array<() => void | Promise<void>> = []
   private disposed = false
+  private mutatesOutput = false
 
   constructor(private readonly logger: Logger = new SilentLogger()) {}
 
@@ -33,11 +34,17 @@ export class PluginRunner {
         this.disposers.push(callback)
       },
     }
+    const generators = this.generators.length
     plugin.setup(context)
+    if (this.generators.length > generators && plugin.cacheable !== true) this.mutatesOutput = true
   }
 
   get needsStatistics(): boolean {
     return this.ends.length > 0
+  }
+
+  get cacheSafe(): boolean {
+    return !this.mutatesOutput
   }
 
   async start(): Promise<void> {
