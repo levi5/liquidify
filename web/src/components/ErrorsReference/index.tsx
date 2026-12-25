@@ -3,6 +3,8 @@ import Snippet from "#web/components/Snippet/index.tsx";
 import { cx } from "#web/constants/cx";
 import styles from "./style.module.css";
 import {
+  DIAGNOSTIC_CONSUME,
+  DIAGNOSTIC_TYPE,
   ERROR_CLASSES,
   ERROR_COLLECTOR,
   ERROR_LOOPS_ROWS,
@@ -19,7 +21,14 @@ export default function ErrorsReference() {
   const pt = locale === "pt-BR";
   const copy = ERRORS_COPY[locale];
 
-  const rowTable = (id: string, title: string, headers: string[], rows: string[][], text?: string) => (
+  const rowTable = (
+    id: string,
+    title: string,
+    headers: string[],
+    rows: string[][],
+    text?: string,
+    prose = false,
+  ) => (
     <div className="ref-block" key={id}>
       <h3 id={id}>{title}</h3>
       {text && <p className="ref-note">{text}</p>}
@@ -37,7 +46,7 @@ export default function ErrorsReference() {
               <tr key={row.join("|")}>
                 {row.map((cell, index) => (
                   <td key={cell}>
-                    {index === 0 ? <code>{cell}</code> : <code className="muted-code">{cell}</code>}
+                    {index === 0 ? <code>{cell}</code> : prose ? cell : <code className="muted-code">{cell}</code>}
                   </td>
                 ))}
               </tr>
@@ -53,6 +62,34 @@ export default function ErrorsReference() {
       <h2>{pt ? "Erros e limites" : "Errors and limits"}</h2>
       <p className="section-sub">{copy.intro}</p>
       <Snippet code={ERROR_CLASSES} language="tsx" title={pt ? "Classes de erro" : "Error classes"} />
+
+      <div className="ref-block">
+        <h3 id="shape">{copy.shape}</h3>
+        <p className="ref-note">{copy.shapeText}</p>
+        <ul className="docs-list">
+          {copy.shapeItems.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <Snippet code={DIAGNOSTIC_TYPE} language="tsx" title="lib/core/entities/diagnostic.ts" />
+      </div>
+
+      {rowTable("codes", copy.codes, copy.codesHeaders, copy.codesRows, copy.codesText, true)}
+      <p className="ref-note">{copy.codesNote}</p>
+
+      {rowTable("phases", copy.phases, copy.phasesHeaders, copy.phasesRows, copy.phasesText, true)}
+      <p className="ref-note">{copy.phasesNote}</p>
+
+      <div className="ref-block">
+        <h3 id="consume">{copy.consume}</h3>
+        <p className="ref-note">{copy.consumeText}</p>
+        <ul className="docs-list">
+          {copy.consumeItems.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <Snippet code={DIAGNOSTIC_CONSUME} language="tsx" title={pt ? "Lendo diagnósticos" : "Reading diagnostics"} />
+      </div>
 
       {rowTable("unsupported", copy.unsupported, copy.unsupportedHeaders, copy.unsupportedRows)}
       {rowTable("primitive-attrs", copy.primitive, copy.primitiveHeaders, copy.primitiveRows)}
@@ -97,7 +134,7 @@ export default function ErrorsReference() {
       </div>
 
       <div className="ref-block">
-        <h3 id="validation-rules">Regras de validação</h3>
+        <h3 id="validation-rules">{copy.validationRules}</h3>
         <Snippet code={VALIDATION_RULES} language="tsx" title="ValidationService" />
       </div>
 
