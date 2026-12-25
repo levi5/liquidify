@@ -11,5 +11,7 @@ liquidify.config.json
 .liquidify-manifest.json
 .liquidify-*.tmp
 **/.liquidify-*.tmp
+.gitkeep
+**/.gitkeep
 README.md
 

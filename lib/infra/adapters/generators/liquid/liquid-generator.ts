@@ -395,6 +395,5 @@ export class LiquidFileSystemGenerator implements IGenerator {
 
   private async createDirectory(dir: string): Promise<void> {
     await this.fileSystem.mkdir(dir, true)
-    await this.fileSystem.writeFile(join(dir, '.gitkeep'), '')
   }
 }
