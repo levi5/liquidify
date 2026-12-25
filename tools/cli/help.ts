@@ -14,7 +14,7 @@ export function formatHelp(): string {
     generate <kind> <name>  Create a section, block, snippet or island
 
   Options:
-    --template, -t  Template to initialize (default: theme, options: theme, starter, default)
+    --template, -t  Accepted and normalized to the only template that ships: theme
     --watch, -w     Watch for file changes and rebuild automatically
     --force, -f     Force overwrite existing files during build or init
     --config <path> Use an explicit config file instead of auto-discovery

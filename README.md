@@ -287,32 +287,36 @@ Usage:
 
 Commands:
   init [dir]      Initialize a new Shopify + Liquidify project template (default: .)
-  build           Compile the project (default)
-  check           Validate without writing output
-  doctor          Diagnose environment and configuration
+  build           Compile the project (default command)
+  check           Validate compilation without writing files
+  studio          Explore compiler operations in a read-only local UI
+  doctor          Diagnose environment and project configuration
+  theme-check     Run installed Shopify Theme Check on compiled output
   generate <kind> <name>  Create a section, block, snippet or island
-  theme-check     Validate compiled output with installed Shopify CLI
 
 Options:
-  --template, -t  Template to initialize (default: theme, options: theme, starter, default)
+  --template, -t  Accepted and normalized to the only template that ships: theme
   --watch, -w     Watch for file changes and rebuild automatically
-  --force, -f     Overwrite existing output/files
-  --config <path> Use an explicit config file
-  --no-banner     Skip startup banner
-  --quiet, -q     Minimal output; implies --no-banner
-  --json          Structured output (NDJSON in watch mode)
+  --force, -f     Force overwrite existing files during build or init
+  --config <path> Use an explicit config file instead of auto-discovery
+  --no-banner     Skip the startup banner (also disabled with --quiet, CI=1 or NO_COLOR=1)
+  --quiet, -q     Minimal output (implies --no-banner)
+  --json          Emit machine-readable JSON (NDJSON in watch mode)
   --dry-run       Preview output changes without writing files
-  --no-plugins    Disable project plugin loading
-  --concurrency <number>  Concurrent files (1-64)
-  --mode <name>   development or production
-  --sourcemap     Inline JavaScript sourcemaps
-  --verbose       List compiled and unchanged sources
-  --profile       Report total and per-phase build duration
+  --no-plugins    Do not load or execute project plugins
+  --concurrency <number>  Maximum concurrent files (1-64)
+  --verbose       Show compiled and skipped file paths
+  --profile       Show total and per-phase build time
   --explain       Explain why source entries were rebuilt
+  --port <number> Studio port (default: 4174)
+  --studio        Open Studio attached to a watch build (requires --watch)
+  --studio-port <number>  Port for the attached Studio (default: 4174)
+  --mode <name>   development or production (default: production)
+  --sourcemap     Include inline JavaScript sourcemaps
   --version, -V   Show version
   --help, -h      Show help
 
-Aliases: liquidx, liquidx:watch
+Binaries: liquidify, liquidify-watch, liquidx, liquidx-watch
 ```
 
 ---
