@@ -217,6 +217,12 @@ const FLAGS: NameEntry[] = [
   { name: "build:failed", group: "event", href: "#/api/cli#builder-events", note: t("Builder event: a watch rebuild failed.", "Evento do builder: um rebuild do watch falhou.") },
   { name: "file:change", group: "event", href: "#/api/cli#builder-events", note: t("Builder event: a watched file changed.", "Evento do builder: um arquivo vigiado mudou.") },
   { name: "watch:ready", group: "event", href: "#/api/cli#builder-events", note: t("Builder event: the watcher is ready.", "Evento do builder: o watcher está pronto.") },
+  { name: "onBuildStart", group: "event", href: "#/api/plugins#plugin-hooks", note: t("Plugin hook: start of each build, phase plugins:start.", "Hook de plugin: início de cada build, fase plugins:start.") },
+  { name: "onBuildEnd", group: "event", href: "#/api/plugins#plugin-hooks", note: t("Plugin hook: after publish, receives PluginStats.", "Hook de plugin: após o publish, recebe PluginStats.") },
+  { name: "onBuildError", group: "event", href: "#/api/plugins#plugin-hooks", note: t("Plugin hook: the build threw, before the error propagates.", "Hook de plugin: o build lançou, antes do erro propagar.") },
+  { name: "onGenerate", group: "event", href: "#/api/plugins#plugin-generate", note: t("Plugin hook: once per rebuilt component, before validation.", "Hook de plugin: uma vez por componente recompilado, antes da validação.") },
+  { name: "onDispose", group: "event", href: "#/api/plugins#plugin-hooks", note: t("Plugin hook: once at builder.dispose(), reverse order.", "Hook de plugin: uma vez em builder.dispose(), em ordem inversa.") },
+  { name: "PluginContext", group: "runtime", href: "#/api/plugins#plugin-interface", note: t("The five hooks plus the build logger.", "Os cinco hooks e o logger do build.") },
 ];
 
 export const NAME_INDEX: NameEntry[] = [
