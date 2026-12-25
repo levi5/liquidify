@@ -34,13 +34,11 @@ export class FileBuildCacheStore implements BuildCacheStore {
       .filter((name) => name.endsWith('.json'))
       .map((name) => path.join(directory, name))
     if (files.length <= CACHE_FILE_LIMIT) return
-    files
+    const stale = files
       .map((file) => ({ file, stamp: fs.statSync(file).mtimeMs }))
       .sort((first, second) => first.stamp - second.stamp)
       .slice(0, files.length - CACHE_FILE_LIMIT)
-      .forEach(({ file }) => {
-        fs.rmSync(file, { force: true })
-      })
+    for (const { file } of stale) fs.rmSync(file, { force: true })
   }
 }
 
