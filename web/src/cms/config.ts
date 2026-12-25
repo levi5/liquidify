@@ -70,7 +70,7 @@ export const CONFIG_ISLAND_CSS = `{
   "react": { "islandCss": "asset" }
 }`;
 
-export const CONFIG_ISLAND_CSS_OUTPUT = `{%- comment -%} islandCss: "inline-js" (padrão): o CSS viaja dentro de ProductForm.js {%- endcomment -%}
+export const CONFIG_ISLAND_CSS_OUTPUT = `{%- comment -%} islandCss: "inline-js" (default): the CSS travels inside ProductForm.js {%- endcomment -%}
 <react-island component="ProductForm"></react-island>
 
 {%- assign script_ProductForm_loaded = false -%}
@@ -79,7 +79,7 @@ export const CONFIG_ISLAND_CSS_OUTPUT = `{%- comment -%} islandCss: "inline-js" 
   {%- assign script_ProductForm_loaded = true -%}
 {%- endunless -%}
 
-{%- comment -%} islandCss: "asset": a folha é pedida antes da marcação {%- endcomment -%}
+{%- comment -%} islandCss: "asset": the sheet is requested before the markup {%- endcomment -%}
 {{ 'ProductForm.css' | asset_url | stylesheet_tag }}
 
 <react-island component="ProductForm"></react-island>
@@ -107,26 +107,26 @@ export const DEFAULT_BUILD_LIMITS: Readonly<BuildLimits> = {
 
 export const CONFIG_PROGRAMMATIC = `import { loadConfig, ConfigLoader, makeLiquidifyBuilder } from 'liquidify'
 
-// Descoberta a partir de um cwd (ou de um path explícito)
+// Discovery from a cwd, or from an explicit path
 const config = loadConfig()
 const explicit = loadConfig(process.cwd(), './liquidify.config.json')
 const fromFile = ConfigLoader.loadFromFile('./liquidify.config.json')
 
-config.componentsDir // path absoluto, resolvido a partir da pasta do config
-config.output        // path absoluto
-config.cwd           // pasta do config (preenchida pelo loader)
-config.plugins       // LiquidifyPlugin[] já resolvidos
+config.componentsDir // absolute path, resolved from the config folder
+config.output        // absolute path
+config.cwd           // the config folder, filled in by the loader
+config.plugins       // LiquidifyPlugin[], already resolved
 
-// Chaves só programáticas: não existem no JSON
+// Programmatic-only keys: these do not exist in the JSON file
 const builder = makeLiquidifyBuilder({
   componentsDir: 'src/app',
   output: '.',
-  cwd: '/caminho/para/o/tema',
+  cwd: '/path/to/the/theme',
   cache: false,
   plugins: [],
 })`;
 
-export const CONFIG_CLI_OVERRIDE = `# Flags sobrescrevem o arquivo por execução, sem editá-lo
+export const CONFIG_CLI_OVERRIDE = `# Flags override the file for one run, without editing it
 liquidify --mode development --sourcemap
 liquidify --concurrency 4
 liquidify --config ./config/liquidify.prod.json

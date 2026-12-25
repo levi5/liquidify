@@ -77,19 +77,19 @@ export const STYLEJS_LIQUID = `{% stylesheet %}
   console.log(shop.name)
 {% endjavascript %}`;
 
-export const RUNTIME_TSX = `// ponte Liquid → JS sem violar CSP estrito:
+export const RUNTIME_TSX = `// Liquid → JS bridge without breaking strict CSP:
 registerLiquidifyAction('add-to-cart', function (event) {
-  // this = elemento; cleanup no retorno
+  // this = the element; return a cleanup function
   return () => {};
 });
 
 useLiquidifyEvent('cart:updated', (cart) => setCount(cart.item_count));
 emitLiquidifyEvent('cart:updated', cart);`;
 
-export const RUNTIME_OUT = `// data-liquidify-on-click="add-to-cart" no Liquid chama a action.
-// LiquidifyEvents.on/off = barramento manual; registerLiquidIsland
-// registra ilhas fora do pipeline (uso avançado).
-// Detalhes no capítulo Ilhas avançadas.`;
+export const RUNTIME_OUT = `// data-liquidify-on-click="add-to-cart" in Liquid calls the action.
+// LiquidifyEvents.on/off = the manual bus; registerLiquidIsland
+// registers islands outside the pipeline (advanced use).
+// Details in the Advanced islands chapter.`;
 
 export const SVG_TSX = `<RenderSvg name='delivery.svg' />`;
 
@@ -132,13 +132,13 @@ export const FORM_LIQUID = `{% form 'customer', id: 'FooterNewsletter' %}
   {% if form.errors %}{{ form.errors | default_errors }}{% endif %}
 {% endform %}`;
 
-export const BLOCK_TSX = `// dentro de uma section com blocos:
+export const BLOCK_TSX = `// inside a section that has blocks:
 {blocks?.map((block) => (
   block.type === 'variation' && (
     <RenderSnippet slot={Selector} options={product.options_with_values} />
   )
 ))}
-// ou o primitivo direto:
+// or the primitive directly:
 <DynamicBlock />`;
 
 export const BLOCK_LIQUID = `{% content_for 'blocks' %}
@@ -147,14 +147,14 @@ export const BLOCK_LIQUID = `{% content_for 'blocks' %}
 
 export const INTRINSICS = `import { registerLiquidIsland } from 'liquidify/runtime';
 
-// JSX intrinsics disponíveis dentro de uma ilha:
+// JSX intrinsics available inside an island:
 <react-island name="CartDrawer" />
 <liquid-data data={products} />
 <product-provider>
   <ProductForm />
 </product-provider>
 
-// use react(id) faz a ilha usar o próprio <div id>
+// use react(id) makes the island use its own <div id>
 <div id="cart-drawer" data-hydrate="eager" />`;
 
 export const FORBIDDEN = `const FORBIDDEN_REACT_FILTERS = new Set([

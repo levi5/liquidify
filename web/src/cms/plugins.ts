@@ -63,11 +63,11 @@ export const tsxStatsPlugin: LiquidifyPlugin = {
   },
 }`;
 
-export const PLUGIN_PROGRAMMATIC = `// tsxStatsPlugin é exportado pela raiz do pacote, não por um subpath.
+export const PLUGIN_PROGRAMMATIC = `// tsxStatsPlugin is exported from the package root, not from a subpath.
 import { makeLiquidifyBuilder, tsxStatsPlugin, type LiquidifyPlugin } from 'liquidify'
 
-// No uso programático, plugins são objetos, não nomes:
-// nada passa pelo resolvedor de .plugins/ nem pelo require de npm.
+// Programmatic use takes objects, not names: nothing goes through the
+// .plugins/ resolver or the npm require.
 const builder = makeLiquidifyBuilder({
   componentsDir: 'src/app',
   output: '.',
@@ -75,7 +75,7 @@ const builder = makeLiquidifyBuilder({
 })
 
 await builder.build()
-await builder.dispose() // dispara os callbacks de onDispose`;
+await builder.dispose() // fires the onDispose callbacks`;
 
 export const PLUGIN_HOOKS = `// .plugins/build-report.ts
 import type { LiquidifyPlugin } from 'liquidify'
@@ -92,12 +92,12 @@ export const buildReport: LiquidifyPlugin = {
       emitted.length = 0
     })
 
-    // Um callback por componente recompilado, antes da validação e da escrita.
+    // One call per rebuilt component, before validation and before writing.
     context.onGenerate((component, filename) => {
       emitted.push(\`\${component.type ?? 'snippets'}/\${component.name} <- \${filename ?? '<input>'}\`)
     })
 
-    // As estatísticas só são coletadas porque este hook existe.
+    // Statistics are only collected because this hook exists.
     context.onBuildEnd(async (stats) => {
       await writeFile(
         'build-report.json',
@@ -109,14 +109,14 @@ export const buildReport: LiquidifyPlugin = {
       context.logger.error('build-report: build failed', error)
     })
 
-    // Chamado uma vez, em builder.dispose(), na ordem inversa do registro.
+    // Called once, at builder.dispose(), in reverse registration order.
     context.onDispose(() => {
-      context.logger.info(\`build-report: \${emitted.length} outputs no último build\`)
+      context.logger.info(\`build-report: \${emitted.length} outputs in the last build\`)
     })
   },
 }`;
 
-export const PLUGIN_PARSED_COMPONENT = `// lib/core/entities/parsed-component.ts — o que onGenerate recebe
+export const PLUGIN_PARSED_COMPONENT = `// lib/core/entities/parsed-component.ts — what onGenerate receives
 export interface ParsedComponent {
   name: string
   html: string

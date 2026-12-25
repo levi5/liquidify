@@ -1,36 +1,36 @@
 import type { Locale } from "#web/i18n.tsx";
 
-export const CLI = `liquidify [options]          # compila (build é o padrão)
-liquidify init [dir]         # cria o tema inicial
-liquidify check              # valida sem escrever arquivos
-liquidify studio             # workspace local read-only
-liquidify doctor             # diagnostica ambiente e config
-liquidify theme-check        # Theme Check da Shopify na saída
-liquidify generate <kind> <name>
+export const CLI = `liquidify [options]          # compile (build is the default command)
+liquidify init [dir]         # scaffold the starter theme
+liquidify check              # validate without writing files
+liquidify studio             # read-only local workspace
+liquidify doctor             # diagnose environment and configuration
+liquidify theme-check        # run Shopify Theme Check on the output
+liquidify generate <kind> <name>   # kind: sections | blocks | snippets | islands
 
---watch, -w     observa e recompila a cada save (debounce 200ms)
---force, -f     permite sobrescrever saída/init existentes
---config PATH   usa outro config (--config=path também vale)
---dry-run       mostra as mudanças de saída sem escrever
---json          JSON por operação (NDJSON em watch)
---quiet, -q     saída mínima (implica --no-banner, bom p/ CI)
---no-banner     esconde o banner
---no-plugins    não carrega nem executa plugins do projeto
---verbose       lista arquivos recompilados e inalterados
---profile       tempo total e por fase
---explain       explica por que cada fonte foi recompilada
---concurrency N arquivos simultâneos (1-64)
---mode NAME     development ou production (padrão: production)
---sourcemap     sourcemaps inline no JavaScript
---port N        porta do studio (padrão: 4174)
---studio        abre o Studio junto do watch (exige --watch)
---studio-port N porta do Studio acoplado ao watch
---version, -V   versão
---help, -h      ajuda
+--watch, -w     watch and rebuild on save (200ms debounce)
+--force, -f     allow overwriting existing output or init target
+--config PATH   use an explicit config (--config=path also works)
+--dry-run       preview output changes without writing
+--json          JSON per operation (NDJSON in watch mode)
+--quiet, -q     minimal output (implies --no-banner; good for CI)
+--no-banner     hide the startup banner
+--no-plugins    do not load or execute project plugins
+--verbose       list rebuilt and unchanged files
+--profile       total and per-phase build time
+--explain       explain why each source was rebuilt
+--concurrency N concurrent files (1-64)
+--mode NAME     development or production (default: production)
+--sourcemap     inline JavaScript sourcemaps
+--port N        studio port (default: 4174)
+--studio        open Studio alongside watch (requires --watch)
+--studio-port N port for the Studio attached to watch
+--version, -V   show version
+--help, -h      show help
 
 init:
---template, -t  aceito e normalizado para o único template: theme
---force, -f     init mesmo com arquivos no destino
+--template, -t  accepted and normalized to the only template: theme
+--force, -f     init even when the target has files
 
 bins: liquidify, liquidify-watch, liquidx, liquidx-watch`;
 
@@ -43,7 +43,7 @@ const builder = makeLiquidifyBuilder({
 
 await builder.build()
 builder.watch() // opcional
-// await builder.dispose() // encerra o watcher`;
+// await builder.dispose() // stops the watcher`;
 
 export const CI = `{
   "scripts": {
