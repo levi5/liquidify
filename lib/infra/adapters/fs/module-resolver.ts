@@ -13,6 +13,8 @@ interface ResolvedConfig {
 }
 
 const CANDIDATE_CACHE_LIMIT = 20000
+const STYLE_IMPORTER = /\.s[ac]ss$/i
+const SASS_PARTIALS = ['.scss', '.sass']
 const JSON_TOKEN_PATTERN = /("(?:\\.|[^"\\])*"|\/\/[^\r\n]*|\/\*[\s\S]*?\*\/)/g
 const JSON_TRAILING_COMMA_PATTERN = /("(?:\\.|[^"\\])*")|,(\s*[}\]])/g
 
@@ -84,14 +86,30 @@ export class ModuleResolver {
 
   public candidates(specifier: string, importer: string): string[] {
     const directory = path.dirname(importer)
-    if (!specifier.startsWith('.') && !path.isAbsolute(specifier)) return this.expand(this.aliasBases(specifier, importer))
-    const key = `${specifier}\u0000${directory}`
+    const partials = STYLE_IMPORTER.test(importer)
+    if (!specifier.startsWith('.') && !path.isAbsolute(specifier)) {
+      const aliased = this.aliasBases(specifier, importer)
+      const bases = partials ? [...aliased, path.resolve(directory, specifier)] : aliased
+      return [...this.expand(bases), ...this.partialCandidates(bases, partials)]
+    }
+    const key = `${specifier}\u0000${directory}\u0000${String(partials)}`
     const cached = this.candidateLists.get(key)
     if (cached !== undefined) return cached
-    const computed = this.expand([path.resolve(directory, specifier)])
+    const bases = [path.resolve(directory, specifier)]
+    const computed = [...this.expand(bases), ...this.partialCandidates(bases, partials)]
     if (this.candidateLists.size >= CANDIDATE_CACHE_LIMIT) this.candidateLists.clear()
     this.candidateLists.set(key, computed)
     return computed
+  }
+
+  private partialCandidates(bases: string[], enabled: boolean): string[] {
+    if (!enabled) return []
+    return bases.flatMap((base) =>
+      SASS_PARTIALS.flatMap((extension) => [
+        path.join(path.dirname(base), `_${path.basename(base)}${extension}`),
+        path.join(base, `_index${extension}`),
+      ]),
+    )
   }
 
   private expand(bases: string[]): string[] {

@@ -18,6 +18,7 @@ import classNames from 'classnames'
 import { _match, _try } from 'funcio'
 
 import type { IFileSystem } from '@core/protocols/file-system'
+import type { StyleTransformer } from '@core/protocols/style-transform'
 import { MAX_CSS_BYTES } from '@shared/liquid-constants'
 import type { Logger } from '@shared/logger'
 
@@ -104,6 +105,7 @@ export class CSSImportExtractor {
   constructor(
     private readonly fileSystem: IFileSystem,
     private readonly logger: Logger,
+    private readonly styles?: StyleTransformer,
   ) {}
 
   public extract(ast: File, filePath: string): CSSImportResult {
@@ -224,8 +226,22 @@ export class CSSImportExtractor {
   ): void {
     _match(cssContent.length > MAX_CSS_BYTES)
       .with(true, () => this.logger.warn(`CSS file too large, skipping: ${absolutePath} (${cssContent.length} bytes)`))
-      .with(false, () => this.appendStyle(pathNode, cssContent, collected, importedStyleNames))
+      .with(false, () => this.compileStyle(pathNode, absolutePath, cssContent, collected, importedStyleNames))
       .exec()
+  }
+
+  private compileStyle(
+    pathNode: { node: { specifiers: { local?: Node }[] }; remove: () => void },
+    absolutePath: string,
+    cssContent: string,
+    collected: CSSImportResult,
+    importedStyleNames: Set<string>,
+  ): void {
+    const compiled = _match(this.styles?.handles(absolutePath) === true)
+      .with(true, () => (this.styles as StyleTransformer).transform({ filename: absolutePath, source: cssContent }).css)
+      .with(false, () => cssContent)
+      .exec() as string
+    this.appendStyle(pathNode, compiled, collected, importedStyleNames)
   }
 
   private appendStyle(

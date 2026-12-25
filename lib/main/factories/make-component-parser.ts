@@ -13,6 +13,9 @@ import { ReactComponentCompiler } from '@adapters/compilers/react/component-comp
 import type { LiquidifyConfig } from '@core/entities/config'
 import { CssInjector } from '@adapters/compilers/react/runtime/css-injector'
 import type { LiquidMappingCollector } from '@adapters/parsers/babel/liquid/source-mappings'
+import type { StyleTransformer } from '@core/protocols/style-transform'
+import { StylePipeline } from '@application/services/style-pipeline'
+import { createSassTransform } from '@adapters/styles/sass-transform'
 
 export interface ParserDependencies {
   fileSystem: IFileSystem
@@ -21,18 +24,20 @@ export interface ParserDependencies {
   projectRoot: string
   react?: LiquidifyConfig['react']
   liquidMappings?: LiquidMappingCollector
+  styles?: StyleTransformer
 }
 
 export function makeComponentParser(dependencies: ParserDependencies) {
   const { fileSystem, compiler, logger, projectRoot, react } = dependencies
+  const styles = dependencies.styles ?? new StylePipeline([createSassTransform(projectRoot)])
   const astParser = new ASTParser()
   const resolver = new ModuleResolver(fileSystem)
   const parser = new BabelLiquidParser({
     astParser,
     componentExtractor: new ComponentExtractor(),
-    cssExtractor: new CSSImportExtractor(fileSystem, logger),
+    cssExtractor: new CSSImportExtractor(fileSystem, logger, styles),
     jsxConverter: new LiquidParser(compiler, fileSystem, logger, {}, dependencies.liquidMappings),
-    reactCompiler: new ReactComponentCompiler(compiler, new CssInjector(), react ?? {}, projectRoot, logger),
+    reactCompiler: new ReactComponentCompiler(compiler, new CssInjector(), react ?? {}, projectRoot, logger, styles),
     schemaExtractor: new SchemaExtractor(fileSystem, resolver, logger),
     scriptGenerator: new ScriptGenerator(compiler),
     liquidMappings: dependencies.liquidMappings,

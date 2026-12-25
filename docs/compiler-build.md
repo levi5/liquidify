@@ -47,6 +47,37 @@ await builder.dispose()
 See [the compiler API](compiler-api.md), [CLI workflows](cli-workflows.md) and
 [engineering validation and remaining work](engineering-validation.md).
 
+## Sass and the style pipeline
+
+Imported `.scss` and `.sass` files are compiled before the CSS reaches either
+output path: the aggregated theme CSS read from a component's imports, and the
+stylesheet bundled into a `"use react"` island. Both go through one style
+pipeline, so a single file produces the same CSS in a snippet and in an island.
+
+Compilation requires the `sass` package in the project. It is an optional peer
+dependency, so install it only when the theme uses Sass:
+
+```sh
+npm install --save-dev sass
+```
+
+Without it, an imported `.scss` fails with `LQ_INVALID_CONFIG` and a hint to
+install the package or import plain CSS. A Sass syntax error fails with
+`LQ_SYNTAX_ERROR`, the file, the line and a code frame. Plain `.css` imports
+never enter the pipeline and are copied as they are.
+
+`@use`, `@forward` and `@import` resolve relative to the importing stylesheet,
+including the leading-underscore partial convention: `@use 'vars'` finds
+`_vars.scss`. Those partials are tracked in the dependency graph, so editing one
+rebuilds every component that reaches it, in watch mode and in incremental
+builds. Partial names resolve only for stylesheet importers; JavaScript and TSX
+imports keep their own resolution.
+
+The pipeline composes ordered transforms and applies the ones that match the
+file extension, passing the output of each as the input of the next, so a future
+transform (a plugin hook, PostCSS) can be appended without changing either call
+site.
+
 ## React island stylesheets
 
 `react.islandCss` selects where the CSS imported by a `"use react"` component ends up.
