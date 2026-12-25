@@ -12,8 +12,8 @@ export function Counter() {
     </button>
   )
 }
-// onInput, onChange e onSubmit seguem o padrão.
-// Com strictCsp, nada é interpretado de texto: sem new Function.`;
+// onInput, onChange and onSubmit follow the same pattern.
+// Under strictCsp nothing is interpreted from text: no new Function.`;
 
 export const ACTION_TSX = `'use react'
 
@@ -47,7 +47,7 @@ export const ACTION_LIQUID = `{% assign buy_action = 'buy-' | append: section.id
 <script src="{{ 'react-runtime.js' | asset_url }}" defer></script>
 <script src="{{ 'action-box.js' | asset_url }}" defer></script>`;
 
-export const NATIVE_JS = `// theme global (dom:global): delegação sobrevive ao editor
+export const NATIVE_JS = `// global theme script (dom:global): delegation survives the editor
 document.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return
   const button = event.target.closest('button[data-product-buy]')
@@ -72,8 +72,8 @@ export function CartNotice() {
     </button>
   )
 }
-// O hook cancela a assinatura no unmount. Eventos são globais:
-// inclua o section id no nome/payload para restringir destinatários.`;
+// The hook cancels the subscription on unmount. Events are global:
+// include the section id in the name or payload to narrow the audience.`;
 
 export const DATA_ATTRS = `<react-island
   component="ProductDetails"

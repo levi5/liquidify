@@ -91,7 +91,7 @@ export function MiniCart({ elementId }: { elementId: string }) {
   return <button aria-label="Sacola">🛍 {count > 0 && <span>{count}</span>}</button>;
 }`;
 
-export const REACT_LIQUID = `<!-- snippets/header-user-options.liquid (gerado) -->
+export const REACT_LIQUID = `<!-- snippets/header-user-options.liquid (generated) -->
 <div class="icon-button-group">
   <react-island id="mini-cart" component="MiniCart">
     <script type="application/json" data-react-props>
@@ -107,12 +107,12 @@ export const REACT_LIQUID = `<!-- snippets/header-user-options.liquid (gerado) -
 <!-- + assets/mini-cart.js (bundle esbuild) -->`;
 
 export const DOM_TSX = `// src/app/components/Menu/Desktop/index.tsx
-// "use dom" vai na PRIMEIRA linha do corpo da função:
+// "use dom" goes on the FIRST line of the function body:
 
 export const MenuDesktop = ({ options }) => {
   "use dom";
   document.addEventListener('click', (event) => {
-    // fecha dropdowns abertos fora do clique
+    // close dropdowns opened outside the click
   });
 
   return (
@@ -130,7 +130,7 @@ export const MenuDesktop = ({ options }) => {
   );
 };`;
 
-export const DOM_LIQUID = `<!-- snippets/menu-desktop.liquid (gerado) -->
+export const DOM_LIQUID = `<!-- snippets/menu-desktop.liquid (generated) -->
 {% for link in options %}
   {% if link.links.size > 0 %}
     <details class="nav-dropdown" data-menu-item>
@@ -160,22 +160,22 @@ export async function addItem(id: number, quantity: number) {
   if (!response.ok) throw new Error(translate('theme_add_error', 'Could not add.'));
 }`;
 
-export const GLOBAL_OUT = `// assets/theme.js (bundle global, sem saída .liquid)
-// carregado uma vez no layout:
+export const GLOBAL_OUT = `// assets/theme.js (global bundle, no .liquid output)
+// loaded once in the layout:
 // <script src="{{ 'theme.js' | asset_url }}" defer></script>
-// Escopo: carrinho Ajax, quick-add, drawer, toast, busca.`;
+// Scope: Ajax cart, quick-add, drawer, toast, search.`;
 
 export const SCRIPT_TSX = `'use script' // src/app/web-components/Accordion/index.ts
 
 class MyAccordion extends HTMLElement {
   connectedCallback() {
-    // comportamento do <my-accordion> (single/multiple)
+    // <my-accordion> behaviour (single/multiple)
   }
 }
 customElements.define('my-accordion', MyAccordion);`;
 
-export const SCRIPT_OUT = `// assets/accordion.js (somente JS, sem .liquid)
-// Web Component puro: <my-accordion> usável em qualquer snippet.`;
+export const SCRIPT_OUT = `// assets/accordion.js (JavaScript only, no .liquid)
+// Plain web component: <my-accordion> usable from any snippet.`;
 
 export const BLOCKS_TSX = `'use blocks'
 
@@ -187,27 +187,27 @@ export function PromoBenefits({ text }: { text: string }) {
   );
 }`;
 
-export const BLOCKS_OUT = `<!-- blocks/promo-benefits.liquid (gerado) -->
+export const BLOCKS_OUT = `<!-- blocks/promo-benefits.liquid (generated) -->
 <div class="promo-benefits">
   <p>{{ text | escape }}</p>
 </div>
-<!-- blocos são montados pelo lojista e renderizados
-     onde a section chama {% content_for 'blocks' %} -->`;
+<!-- blocks are assembled by the merchant and rendered
+     where the section calls {% content_for 'blocks' %} -->`;
 
-export const REACT_ID_TSX = `'use react(hero-root)' // monta num <div> próprio, não numa ilha
+export const REACT_ID_TSX = `'use react(hero-root)' // mounts into its own <div>, not into an island
 
 export function HeroApp() {
   return <div className="hero-app">{/* … */}</div>;
 }
 
-// --- no consumo, props especiais da ilha: ---
+// --- at the call site, the island's special props: ---
 <MiniCart elementId="mini-cart" eager />`;
 
-export const REACT_ID_OUT = `<!-- com id na diretiva: ponto de montagem próprio -->
+export const REACT_ID_OUT = `<!-- with an id in the directive: its own mount point -->
 <div id="hero-root"></div>
 <script src="{{ 'hero-app.js' | asset_url }}" defer></script>
 
-<!-- props no consumo (ilha normal): -->
+<!-- props at the call site (ordinary island): -->
 <react-island id="mini-cart" data-hydrate="eager" component="MiniCart">
   <script type="application/json" data-react-props>
     {"elementId": "mini-cart"}
@@ -226,49 +226,49 @@ export function ProductProvider({ store, children }) {
   return <ProductContext.Provider value={store}>{children}</ProductContext.Provider>;
 }`;
 
-export const CONTEXT_OUT = `// Cada ilha gera um bundle esbuild separado.
-// Sem 'use context', dois bundles não enxergam o mesmo createContext.
-// Com o marcador, o compilador aplica a ponte de contexto (bridge id)
-// e ProductProvider / QuantitySelector falam entre si.
-// (ver src/app/context/Product/index.tsx no template)`;
+export const CONTEXT_OUT = `// Each island produces a separate esbuild bundle.
+// Without 'use context', two bundles do not see the same createContext.
+// With the marker, the compiler applies the context bridge (bridge id)
+// and ProductProvider / QuantitySelector talk to each other.
+// (see src/app/context/Product/index.tsx in the template)`;
 
-export const SCHEMA_TSX = `// Todas estas formas geram o mesmo {% schema %}. Vale a última.
+export const SCHEMA_TSX = `// Every form below emits the same {% schema %}. The last one wins.
 export const schema = { name: 'Hero', settings: [/* … */], presets: [/* … */] };
 
 export { HeroSchema as schema };
 export default { name: 'Hero', settings: [/* … */] };
 
-// anexado ao componente (padrão do template example):
+// attached to the component (the example template's style):
 export default (Newsletter.schema = NEWSLETTER_SCHEMA);
-// também vale: Component.schema = {...} · maiúsculo Schema ok
-// re-export e import de outro arquivo resolvem; não-objeto = erro.`;
+// also valid: Component.schema = {...} · capitalised Schema is fine
+// re-exports and imports from another file resolve; non-object = error.`;
 
-export const CSS_TSX = `// CSS colocado vira {% stylesheet %} do artefato gerado:
+export const CSS_TSX = `// Colocated CSS becomes the generated artifact's {% stylesheet %}:
 import styles from './styles.css';
 import './global-part.css'; // relativo ok
-// .scss também vale; limite de 1MB por bloco.
-// 'use dom:global' e 'use script' NÃO geram stylesheet:
-// o CSS da ilha react é embutido no bundle assets/*.js.`;
+// .scss works too; 1 MiB limit per block.
+// 'use dom:global' and 'use script' emit NO stylesheet:
+// a react island's CSS is inlined into the assets/*.js bundle.`;
 
 export const EQUIV_TSX = `{product.title}                    {'product.title | escape'}
-{product.price | money}              // ERRO: filtro fora de string
+{product.price | money}              // ERROR: filter outside a string
 {'product.price | money'}
 {section.settings.heading ? 'section.settings.heading | escape' : "'hero.heading' | t"}
 {badges && <div>…</div>}
 {items.map((item) => <Card item={item} />)}
 <RenderSnippet slot={Card} item={item} />
 <img src="{{ product.featured_image | image_url: width: 700 }}" />
-<a href={product.url}>                // prop = variável Liquid (sem filtro)`;
+<a href={product.url}>                // prop = Liquid variable (no filter)`;
 
-export const EQUIV_LIQUID = `{{ product.title | escape }}      <!-- {x} sempre escapa -->
-{{ product.price | money }}         <!-- filtro SEMPRE dentro de 'string' -->
+export const EQUIV_LIQUID = `{{ product.title | escape }}      <!-- {x} always escapes -->
+{{ product.price | money }}         <!-- a filter ALWAYS goes inside a 'string' -->
 {{ product.price | money }}
 {% if section.settings.heading %}…{% else %}…{% endif %}
 {% if badges %}<div>…</div>{% endif %}
-{% for item in items %}…{% endfor %} <!-- .map vira for; .slice(0,3) vira limit: 3 -->
+{% for item in items %}…{% endfor %} <!-- .map becomes for; .slice(0,3) becomes limit: 3 -->
 {% render 'card', item: item %}
 <img src="{{ product.featured_image | image_url: width: 700 }}" />
-<a href="{{ product.url }}">          <!-- href={x} vira href="{{ x }}" -->`;
+<a href="{{ product.url }}">          <!-- href={x} becomes href="{{ x }}" -->`;
 
 export const VALIDATION_ERROR_TSX = `'use sections'
 
@@ -282,7 +282,7 @@ export function Hero() {
 export const VALIDATION_OK_TSX = `'use sections'
 'use dom'
 
-// CORRETO: JS puro com use dom
+// CORRECT: plain JS with use dom
 export function Hero() {
   const button = document.querySelector('.btn')
   button?.addEventListener('click', () => {

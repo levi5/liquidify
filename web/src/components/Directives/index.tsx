@@ -261,8 +261,8 @@ export default function Directives() {
         }
       >
         <div className="dir-cols">
-          <Snippet title="schema (todas valem)" code={SCHEMA_TSX} language="tsx" />
-          <Snippet title="CSS (o que vira stylesheet)" code={CSS_TSX} language="tsx" />
+          <Snippet title={pt ? "schema (todas as formas valem)" : "schema (every form works)"} code={SCHEMA_TSX} language="tsx" />
+          <Snippet title={pt ? "CSS (o que vira stylesheet)" : "CSS (what becomes a stylesheet)"} code={CSS_TSX} language="tsx" />
         </div>
       </DirectiveCard>
 
@@ -278,7 +278,7 @@ export default function Directives() {
         }
       >
         <div className="dir-cols">
-          <Snippet title="TSX (o que você escreve)" code={EQUIV_TSX} language="tsx" />
+          <Snippet title={pt ? "TSX (o que você escreve)" : "TSX (what you write)"} code={EQUIV_TSX} language="tsx" />
           <Snippet title={pt ? "Liquid (o que sai)" : "Liquid (what comes out)"} code={EQUIV_LIQUID} language="liquid" />
         </div>
       </DirectiveCard>

@@ -79,22 +79,22 @@ const builder = makeLiquidifyBuilder({ componentsDir: 'src/app', output: '.' })
 try {
   const result = await builder.build()
 
-  // result.diagnostics traz apenas avisos: todo erro é lançado, não coletado.
+  // result.diagnostics holds warnings only: every error is thrown, not collected.
   for (const warning of result.diagnostics) {
     console.warn(warning.code, warning.phase, warning.message)
-    // => LQ_BUILD_WARNING build <mensagem>
+    // => LQ_BUILD_WARNING build <message>
   }
 } catch (error) {
-  // Um erro agregado carrega cada falha individual em .errors,
-  // para você não precisar fazer parse do resumo em inglês.
+  // An aggregate error carries each individual failure in .errors,
+  // so you never have to parse the summary message.
   if (error instanceof AggregateValidationError) {
     for (const entry of error.errors) {
       console.error(entry.filePath, entry.location, entry.message)
     }
   } else if (error instanceof LiquidifyError) {
     console.error(error.code, error.phase, error.filePath, error.location)
-    console.error(error.hint ?? 'sem hint específico')
-    console.error(error.cause) // presente quando a origem foi um erro de terceiro
+    console.error(error.hint ?? 'no specific hint')
+    console.error(error.cause) // present when the origin was a third-party error
   }
 }`;
 
@@ -150,7 +150,7 @@ export class AggregateValidationError extends ValidationError {
       })
       .join('\\n')
     super(\`Failed with \${errors.length} error(s):\\n\${detail}\`, errors[0]?.filePath, errors[0]?.location, {
-      // Um único erro coletado mantém o próprio código; vários viram LQ_MULTIPLE_ERRORS.
+      // A single collected error keeps its own code; several become LQ_MULTIPLE_ERRORS.
       code: errors.length === 1 ? (errors[0].code ?? 'LQ_VALIDATION_FAILED') : 'LQ_MULTIPLE_ERRORS',
       phase: errors[0]?.phase,
       hint: errors.length === 1 ? errors[0].hint : undefined,
@@ -171,21 +171,21 @@ export class ErrorCollector {
   public throwIfErrors(): void { /* ... */ }
 }`;
 
-export const VALIDATION_RULES = `// Regras de validação do ValidationService
+export const VALIDATION_RULES = `// ValidationService rules
 // lib/application/services/validation-service.ts
 
-// 1. React code em sections/snippets/blocks
-//    ERRO: React code is not allowed in "sections".
-//    CORRETO: use 'use dom' para JS puro ou mantenha como Liquid puro.
+// 1. React code in sections/snippets/blocks
+//    ERROR:   React code is not allowed in "sections".
+//    CORRECT: use 'use dom' for plain JS, or keep it as pure Liquid.
 
-// 2. JavaScript sem diretiva em sections/snippets/blocks
-//    ERRO: Using JavaScript in "sections" requires the 'use dom' ou 'use script' directive.
-//    CORRETO: Adicione 'use dom' no início do corpo da função.
+// 2. JavaScript without a directive in sections/snippets/blocks
+//    ERROR:   Using JavaScript in "sections" requires the 'use dom' or 'use script' directive.
+//    CORRECT: add 'use dom' as the first line of the function body.
 
-// 3. Como o validator determina o folder
-//    - Path contém /sections/ OU component.type === 'sections'
-//    - Path contém /snippets/ OU component.type === 'snippets'
-//    - Path contém /blocks/ OU component.type === 'blocks'`;
+// 3. How the validator determines the folder
+//    - Path contains /sections/ OR component.type === 'sections'
+//    - Path contains /snippets/ OR component.type === 'snippets'
+//    - Path contains /blocks/  OR component.type === 'blocks'`;
 
 export const ERROR_LOOPS_ROWS: string[][] = [
   ["items.map(item => item.title)", "{% for %} com interpolação"],

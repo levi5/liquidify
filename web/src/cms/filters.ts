@@ -68,30 +68,30 @@ export const CLASSNAME_USAGE = `<div className={classNames("card", isActive && "
 <div className={styles.button} />
 <div className={clsx(styles.card, "p-4", { "is-wide": wide })} />`;
 
-export const HELPER_EX_ESCAPE = `// Escape e sanitização
+export const HELPER_EX_ESCAPE = `// Escaping and sanitisation
 import { escape, escapeOnce } from "liquidify";
 <p>{escape(userInput)}</p>
 <p>{escapeOnce(mixedContent)}</p>`;
 
-export const HELPER_EX_JSON = `// JSON e dados
+export const HELPER_EX_JSON = `// JSON and data
 import { json, raw } from "liquidify";
 <script type="application/json">{json(data)}</script>
 <Raw html={trustedHtml} />`;
 
-export const HELPER_EX_DEFAULT = `// Default e tradução
+export const HELPER_EX_DEFAULT = `// Defaults and translation
 import { defaultValue, t, translate } from "liquidify";
-<span>{defaultValue(product.title, "Sem título")}</span>
+<span>{defaultValue(product.title, "Untitled")}</span>
 <span>{t('products.product.sale')}</span>
 <span>{translate('products.product.new')}</span>`;
 
-export const HELPER_EX_URLS = `// URLs e assets
+export const HELPER_EX_URLS = `// URLs and assets
 import { assetUrl, imageUrl, urlEncode, linkTo } from "liquidify";
 <img src={imageUrl(product.image, { width: 800 })} />
 <link rel="stylesheet" href={assetUrl("theme.css")} />
 <a href={urlEncode(searchTerm)}>Buscar</a>
 <a href={linkTo("/products/" + product.handle, product.title)} />`;
 
-export const HELPER_EX_MONEY = `// Dinheiro e peso
+export const HELPER_EX_MONEY = `// Money and weight
 import { money, moneyWithCurrency, moneyWithoutCurrency, moneyWithoutTrailingZeros, weightWithUnit } from "liquidify";
 <span>{money(product.price)}</span>
 <span>{moneyWithCurrency(product.price)}</span>
@@ -99,17 +99,17 @@ import { money, moneyWithCurrency, moneyWithoutCurrency, moneyWithoutTrailingZer
 <span>{moneyWithoutTrailingZeros(product.price)}</span>
 <span>{weightWithUnit(variant.weight)}</span>`;
 
-export const HELPER_EX_DATE = `// Data
+export const HELPER_EX_DATE = `// Dates
 import { date } from "liquidify";
 <time>{date(product.published_at, "%d/%m/%Y")}</time>`;
 
-export const HELPER_EX_SEO = `// SEO e formulários
+export const HELPER_EX_SEO = `// SEO and forms
 import { structuredData, defaultErrors } from "liquidify";
 
-// structuredData(product) vira {{ product | structured_data }}
+// structuredData(product) becomes {{ product | structured_data }}
 <script type="application/ld+json">{structuredData(product)}</script>
 
-// defaultErrors(form.errors) vira {{ form.errors | default_errors }}
+// defaultErrors(form.errors) becomes {{ form.errors | default_errors }}
 <FormBlock type="product" id={product.id}>
   {form.errors && <div role="alert">{defaultErrors(form.errors)}</div>}
 </FormBlock>`;

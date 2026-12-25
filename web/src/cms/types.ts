@@ -357,9 +357,9 @@ export const TYPES_COPY: Record<Locale, TypesCopy> = {
   },
 };
 
-export const TYPES_USAGE_SNIPPET = `// Em qualquer componente TSX
+export const TYPES_USAGE_SNIPPET = `// In any TSX component
 export const ProductCard = () => {
-  // product, collection, shop, cart, etc. já estão disponíveis
+  // product, collection, shop, cart and friends are already in scope
   return (
     <div>
       <h1>{product.title}</h1>
