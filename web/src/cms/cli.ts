@@ -1,18 +1,35 @@
 import type { Locale } from "#web/i18n.tsx";
 
 export const CLI = `liquidify [options]          # compila (build é o padrão)
-liquidify init [dir] [options]
+liquidify init [dir]         # cria o tema inicial
+liquidify check              # valida sem escrever arquivos
+liquidify studio             # workspace local read-only
+liquidify doctor             # diagnostica ambiente e config
+liquidify theme-check        # Theme Check da Shopify na saída
+liquidify generate <kind> <name>
 
 --watch, -w     observa e recompila a cada save (debounce 200ms)
 --force, -f     permite sobrescrever saída/init existentes
 --config PATH   usa outro config (--config=path também vale)
+--dry-run       mostra as mudanças de saída sem escrever
+--json          JSON por operação (NDJSON em watch)
 --quiet, -q     saída mínima (implica --no-banner, bom p/ CI)
 --no-banner     esconde o banner
+--no-plugins    não carrega nem executa plugins do projeto
+--verbose       lista arquivos recompilados e inalterados
+--profile       tempo total e por fase
+--explain       explica por que cada fonte foi recompilada
+--concurrency N arquivos simultâneos (1-64)
+--mode NAME     development ou production (padrão: production)
+--sourcemap     sourcemaps inline no JavaScript
+--port N        porta do studio (padrão: 4174)
+--studio        abre o Studio junto do watch (exige --watch)
+--studio-port N porta do Studio acoplado ao watch
 --version, -V   versão
 --help, -h      ajuda
 
 init:
---template, -t  example (fashion|store normalizam p/ example)
+--template, -t  aceito e normalizado para o único template: theme
 --force, -f     init mesmo com arquivos no destino
 
 bins: liquidify, liquidify-watch, liquidx, liquidx-watch`;
@@ -63,6 +80,7 @@ export const CLI_COPY: Record<Locale, CliCopy> = {
       ["build:failed", "Error", "Um rebuild do watch falhou."],
       ["error", "LiquidifyError", "Falha em build(), com file e location."],
       ["file:change", "string", "Um arquivo vigiado mudou."],
+      ["watch:ready", "—", "O watcher terminou de montar."],
     ],
     eventsNote:
       "O builder é um EventEmitter. Register build:failed e error juntos se você quiser cobrir o build avulso e o watch, porque os dois erros chegam por canais diferentes.",
@@ -90,6 +108,7 @@ export const CLI_COPY: Record<Locale, CliCopy> = {
       ["build:failed", "Error", "A watch rebuild failed."],
       ["error", "LiquidifyError", "build() failed, with file and location."],
       ["file:change", "string", "A watched file changed."],
+      ["watch:ready", "—", "The watcher finished starting up."],
     ],
     eventsNote:
       "The builder is an EventEmitter. Subscribe to build:failed and error together if you want to cover both the one-shot build and watch, because the two errors arrive on different channels.",
