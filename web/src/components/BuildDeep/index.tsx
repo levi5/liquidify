@@ -9,14 +9,17 @@ await builder.dispose()
 builder.disposeSync()`;
 
 const MANIFEST_JSON = `// .liquidify-manifest.json (na pasta output — não publique nem versione)
+// A chave de cada entrada é o caminho absoluto do arquivo de origem.
 {
   "version": 1,
   "entries": {
-    "src/app/components/Card/index.tsx": {
-      "files": { "snippets/card.liquid": "<hash>" },
-      "scripts": ["assets/card.js"]
+    "/abs/my-store/src/app/components/Card/index.tsx": {
+      "files": { "snippets/card.liquid": "<sha256>" },
+      "scripts": ["card.js"],
+      "css": ""
     }
-  }
+  },
+  "runtime": "<sha256>"
 }`;
 
 const MANIFEST_ADVANCED = `// Hash validation: SHA-256 (64 hex chars)
