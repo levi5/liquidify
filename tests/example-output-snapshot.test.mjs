@@ -126,6 +126,11 @@ describe('example theme output contract', { timeout: 120000 }, () => {
     )
   })
 
+  it('writes no dot files that the Shopify CLI rejects as illegal file names', () => {
+    const hidden = relativeFiles(output, output).filter((file) => file !== manifestName && path.basename(file).startsWith('.'))
+    assert.deepEqual(hidden, [], `Shopify rejects these names when serving or pushing the theme:\n  ${hidden.join('\n  ')}`)
+  })
+
   it('emits valid Shopify schemas without delimiter injection', () => {
     const sections = relativeFiles(path.join(output, 'sections'), output).filter((file) => file.endsWith('.liquid'))
     assert.ok(sections.length > 10, `expected many sections, got ${sections.length}`)
